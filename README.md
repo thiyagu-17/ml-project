@@ -3,7 +3,8 @@
 A React and Vite website documenting a term-long machine learning project on
 international cricket: data gathering and cleaning, exploratory analysis,
 clustering, PCA and SVD, and supervised classification with Naive Bayes,
-Decision Trees, logistic regression and AdaBoost, plus linear regression.
+Decision Trees, logistic regression, AdaBoost, gradient boosting and XGBoost,
+plus linear regression.
 
 **Topic question:** at the innings break, knowing only what the team batting
 first did, will that total be defended or chased down?
@@ -19,7 +20,7 @@ npm run preview # serve the production build
 
 ## Reproduce the analysis
 
-Install the Python packages in `requirements.txt`, then run the six scripts in
+Install the Python packages in `requirements.txt`, then run the eight scripts in
 order from the project root:
 
 ```sh
@@ -29,6 +30,8 @@ python public/analysis/concept_figures.py    # explanatory diagrams for the Over
 python public/analysis/clustering_pca.py     # clustering, PCA, SVD
 python public/analysis/supervised_models.py  # Naive Bayes, Decision Trees
 python public/analysis/regression_adaboost.py # linear + logistic regression, AdaBoost
+python public/analysis/gradient_xgboost.py    # gradient boosting, XGBoost, final comparison
+python public/analysis/story_figures.py       # plain-language charts for the Conclusions tab
 ```
 
 `build_dataset.py` options:
@@ -88,6 +91,13 @@ src/App.css          styling (unchanged by the analysis pipeline)
   Part 3 train/test files so every model is scored on the same test matches;
   all settings are chosen by cross-validation or a validation split inside the
   training set, and the test set is used once per final model.
+- `gradient_xgboost.py` — gradient boosting and XGBoost on the same split.
+  The training set is divided into fitting (75%) and validation (25%) rows;
+  settings, tree counts and XGBoost's early stopping are decided on the
+  validation rows, and each final model is scored once on the test set. Also
+  writes the table comparing every classifier on the site.
+- `story_figures.py` — three plain-language charts and the headline facts used
+  in the Introduction Q&A and the Conclusions.
 - `plot_style.py` — shared figure styling used by every figure script.
 
 ### Generated outputs consumed by the website
@@ -96,6 +106,7 @@ src/App.css          styling (unchanged by the analysis pipeline)
 - `public/analysis/clustering-pca-results.json`
 - `public/analysis/supervised-results.json`
 - `public/analysis/regression-adaboost-results.json`
+- `public/analysis/gradient-xgboost-results.json`
 
 The numbers in the page text and figure captions are read from these files at
 runtime rather than typed into the page, so re-running the pipeline updates the
@@ -107,6 +118,11 @@ site.
 | --- | --- |
 | Matches after cleaning | 6,066 (2002–2026) |
 | Rows removed in cleaning | 806, leaving zero empty cells |
+| Toss | Toss winner won 50.3% of matches |
 | Best clustering | k = 2, recovering the ODI/T20 split; ARI 0.976 between methods |
 | PCA | 5 of 11 components reach 90% of variance |
-| Best classifier | Decision tree, 72.4% vs a 50.9% majority-class baseline |
+| Linear regression | First-innings total from the powerplay: R² 0.68, MAE 30.5 runs |
+| Best classifier | Logistic regression, 73.7% vs a 50.9% majority-class baseline |
+| Boosted models | AdaBoost 73.1%, XGBoost 73.0%, gradient boosting 72.9% |
+
+All classifiers are scored on the same 1,820 held-out test matches.

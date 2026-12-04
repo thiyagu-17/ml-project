@@ -256,6 +256,52 @@ TEAM_ALIASES = {
 }
 
 
+# When Cricsheet records no city, the venue name is the only location given.
+# These grounds are mapped to the city they stand in, using the spelling the
+# archive already uses for that city elsewhere.
+VENUE_CITY = {
+    "Harare Sports Club": "Harare",
+    "Dubai International Cricket Stadium": "Dubai",
+    "Dubai Sports City Cricket Stadium": "Dubai",
+    "Melbourne Cricket Ground": "Melbourne",
+    "Sydney Cricket Ground": "Sydney",
+    "Adelaide Oval": "Adelaide",
+    "Perth Stadium": "Perth",
+    "Rangiri Dambulla International Stadium": "Dambulla",
+    "Pallekele International Cricket Stadium": "Kandy",
+    "Galle International Stadium": "Galle",
+    "Colombo Cricket Club Ground": "Colombo",
+    "FTZ Sports Complex": "Katunayake",
+    "Sharjah Cricket Stadium": "Sharjah",
+    "Rawalpindi Cricket Stadium": "Rawalpindi",
+    "Multan Cricket Stadium": "Multan",
+    "Sheikhupura Stadium": "Sheikhupura",
+    "Sylhet Stadium": "Sylhet",
+    "Sylhet International Cricket Stadium": "Sylhet",
+    "Chittagong Divisional Stadium": "Chittagong",
+    "Mombasa Sports Club Ground": "Mombasa",
+    "Bulawayo Athletic Club": "Bulawayo",
+    "Stellenbosch University 1": "Stellenbosch",
+    "Stellenbosch University 2": "Stellenbosch",
+    "Queenstown Events Centre": "Queenstown",
+    "Moara Vlasiei Cricket Ground": "Ilfov County",
+    "Louth Cricket Club": "Louth",
+    "Sir Vivian Richards Stadium": "North Sound",
+}
+
+# Several host cities share their name with a larger place elsewhere, and a
+# name-only geocoding search returns the wrong one (Hamilton in Canada rather
+# than New Zealand). These coordinates are fixed by hand and take priority.
+CITY_COORDINATES = {
+    "Hamilton": (-37.787, 175.279),    # Hamilton, New Zealand
+    "Mirpur": (23.807, 90.368),        # Mirpur, Dhaka, Bangladesh
+    "Bali": (-8.790, 115.170),         # Udayana Cricket Ground, Bali, Indonesia
+    "Bangi": (2.930, 101.780),         # Bangi, Selangor, Malaysia
+    "Episkopi": (34.670, 32.900),      # Episkopi, Cyprus
+    "Kandy": (7.280, 80.720),          # Pallekele stadium, Kandy, Sri Lanka
+}
+
+
 def canonical_venues(venues: pd.Series) -> pd.Series:
     """Collapse venue spellings that differ only by a trailing locality.
 
@@ -354,6 +400,7 @@ def clean_matches(raw: pd.DataFrame, report: dict | None = None) -> pd.DataFrame
     frame["city"] = frame["city"].replace("", np.nan)
     frame["city"] = frame["city"].fillna(frame["venue"].str.split(",").str[-1].str.strip())
     frame["city"] = frame["city"].replace("", "Unspecified")
+    frame["city"] = frame["city"].replace(VENUE_CITY)
     frame["event"] = frame["event"].replace("", "Bilateral series")
     frame["player_of_match"] = frame["player_of_match"].replace("", "Not awarded")
 
@@ -522,6 +569,37 @@ def clean_cricapi(raw: pd.DataFrame) -> pd.DataFrame:
     return frame[columns].reset_index(drop=True)
 
 
+class RateLimited(Exception):
+    """The API kept answering 429 Too Many Requests."""
+
+
+def polite_get(url: str, params: dict, timeout: int = 120) -> requests.Response:
+    """GET with two patient retries when the server asks the client to slow down."""
+    for wait in (0, 20, 65):
+        if wait:
+            time.sleep(wait)
+        reply = requests.get(url, params=params, timeout=timeout)
+        if reply.status_code != 429:
+            reply.raise_for_status()
+            return reply
+    raise RateLimited(url)
+
+
+def date_chunks(dates: list[str], span_days: int = 13) -> list[tuple[str, str]]:
+    """Group sorted ISO dates into (first, last) windows of at most two weeks."""
+    chunks, start, first, last = [], None, "", ""
+    for text in dates:
+        day = pd.Timestamp(text)
+        if start is None or (day - start).days > span_days:
+            if start is not None:
+                chunks.append((first, last))
+            start, first = day, text
+        last = text
+    if start is not None:
+        chunks.append((first, last))
+    return chunks
+
+
 def fetch_weather(clean: pd.DataFrame, cache_path: Path) -> pd.DataFrame:
     """Daily weather on every match day in the busiest host cities.
 
@@ -541,6 +619,14 @@ def fetch_weather(clean: pd.DataFrame, cache_path: Path) -> pd.DataFrame:
     counts = clean["city"].value_counts()
     cities = [city for city, count in counts.items() if count >= WEATHER_MIN_MATCHES]
 
+    # Discard cached rows whose coordinates disagree with a hand-fixed city,
+    # so readings taken at the wrong place are fetched again.
+    for city, (latitude, longitude) in CITY_COORDINATES.items():
+        wrong = (cached["city"] == city) & (
+            ((cached["latitude"] - latitude).abs() > 0.5)
+            | ((cached["longitude"] - longitude).abs() > 0.5))
+        cached = cached[~wrong]
+
     frames = [cached]
     for city in cities:
         needed = set(clean.loc[clean["city"] == city, "date"])
@@ -550,37 +636,53 @@ def fetch_weather(clean: pd.DataFrame, cache_path: Path) -> pd.DataFrame:
             continue
 
         known = cached.loc[cached["city"] == city, ["latitude", "longitude"]]
-        if len(known):
+        if city in CITY_COORDINATES:
+            latitude, longitude = CITY_COORDINATES[city]
+        elif len(known):
             latitude, longitude = (float(v) for v in known.iloc[0])
         else:
-            reply = requests.get(OPEN_METEO_GEOCODE_URL,
-                                 params={"name": city, "count": 1, "format": "json"}, timeout=60)
-            reply.raise_for_status()
+            reply = polite_get(OPEN_METEO_GEOCODE_URL,
+                               {"name": city, "count": 1, "format": "json"})
             results = reply.json().get("results") or []
             if not results:
                 print(f"    weather: no coordinates found for {city!r}, skipped", flush=True)
                 continue
             latitude = round(float(results[0]["latitude"]), 3)
             longitude = round(float(results[0]["longitude"]), 3)
+            # Printed so a wrong match (same name, different country) is noticed.
+            print(f"    weather: {city!r} geocoded to {results[0].get('name')}, "
+                  f"{results[0].get('country')} ({latitude}, {longitude})", flush=True)
 
-        reply = requests.get(OPEN_METEO_ARCHIVE_URL, params={
-            "latitude": latitude, "longitude": longitude,
-            "start_date": missing[0], "end_date": missing[-1],
-            "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum",
-            "timezone": "UTC",
-        }, timeout=180)
-        reply.raise_for_status()
-        daily = pd.DataFrame(reply.json().get("daily") or {})
-        time.sleep(0.5)
-        if daily.empty:
-            continue
-        daily = daily.rename(columns={"time": "date", "temperature_2m_max": "temp_max_c",
-                                      "temperature_2m_min": "temp_min_c",
-                                      "precipitation_sum": "precipitation_mm"})
-        daily = daily[daily["date"].isin(missing)].assign(
-            city=city, latitude=latitude, longitude=longitude)
-        print(f"    weather: {city} +{len(daily)} match days", flush=True)
-        frames.append(daily[WEATHER_COLUMNS])
+        # Only the match days themselves are requested, in windows of at most
+        # two weeks. Open-Meteo counts a request by the number of days it
+        # covers, so asking for a city's whole 20-year span would use up the
+        # free allowance after a handful of cities.
+        pieces, limited = [], False
+        try:
+            for first, last in date_chunks(missing):
+                reply = polite_get(OPEN_METEO_ARCHIVE_URL, {
+                    "latitude": latitude, "longitude": longitude,
+                    "start_date": first, "end_date": last,
+                    "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum",
+                    "timezone": "UTC",
+                })
+                pieces.append(pd.DataFrame(reply.json().get("daily") or {}))
+                time.sleep(0.15)
+        except RateLimited:
+            limited = True
+        if pieces:
+            daily = pd.concat(pieces, ignore_index=True)
+            daily = daily.rename(columns={"time": "date", "temperature_2m_max": "temp_max_c",
+                                          "temperature_2m_min": "temp_min_c",
+                                          "precipitation_sum": "precipitation_mm"})
+            daily = daily[daily["date"].isin(missing)].assign(
+                city=city, latitude=latitude, longitude=longitude)
+            print(f"    weather: {city} +{len(daily)} of {len(missing)} match days", flush=True)
+            frames.append(daily[WEATHER_COLUMNS])
+        if limited:
+            print("    weather: the API's rate limit was reached; what was fetched is saved. "
+                  "Run again later to fetch the rest.", flush=True)
+            break
 
     weather = pd.concat(frames, ignore_index=True)
     # Keep only match days still present in the cleaned table, and only

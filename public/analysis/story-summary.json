@@ -1,0 +1,155 @@
+{
+  "matches": 6066,
+  "years": [
+    2002,
+    2026
+  ],
+  "defended_share": 0.4914,
+  "defended_share_by_format": {
+    "ODI": 0.4874,
+    "T20": 0.4947
+  },
+  "toss_winner_wins": 0.5026,
+  "chose_bat_wins": 0.4939,
+  "chose_field_wins": 0.5109,
+  "odi_bands": [
+    {
+      "band": "under 200",
+      "matches": 614,
+      "defended_share": 0.1124
+    },
+    {
+      "band": "200\u2013249",
+      "matches": 743,
+      "defended_share": 0.3688
+    },
+    {
+      "band": "250\u2013299",
+      "matches": 793,
+      "defended_share": 0.6368
+    },
+    {
+      "band": "300\u2013349",
+      "matches": 423,
+      "defended_share": 0.7991
+    },
+    {
+      "band": "350 or more",
+      "matches": 162,
+      "defended_share": 0.9074
+    }
+  ],
+  "t20_bands": [
+    {
+      "band": "under 120",
+      "matches": 761,
+      "defended_share": 0.1222
+    },
+    {
+      "band": "120\u2013139",
+      "matches": 540,
+      "defended_share": 0.3185
+    },
+    {
+      "band": "140\u2013159",
+      "matches": 620,
+      "defended_share": 0.479
+    },
+    {
+      "band": "160\u2013179",
+      "matches": 612,
+      "defended_share": 0.6846
+    },
+    {
+      "band": "180\u2013199",
+      "matches": 417,
+      "defended_share": 0.7914
+    },
+    {
+      "band": "200 or more",
+      "matches": 381,
+      "defended_share": 0.8845
+    }
+  ],
+  "run_rate_by_format": {
+    "ODI": 5.11,
+    "T20": 7.62
+  },
+  "median_total_by_format": {
+    "ODI": 250.0,
+    "T20": 151.0
+  },
+  "boundary_share_by_format": {
+    "ODI": 0.4232,
+    "T20": 0.4969
+  },
+  "dot_ball_share_by_format": {
+    "ODI": 0.5354,
+    "T20": 0.4003
+  },
+  "scoring_trend": {
+    "ODI": {
+      "early_years": [
+        2003,
+        2007
+      ],
+      "early_run_rate": 4.88,
+      "recent_years": [
+        2021,
+        2025
+      ],
+      "recent_run_rate": 5.1
+    },
+    "T20": {
+      "early_years": [
+        2007,
+        2012
+      ],
+      "early_run_rate": 7.63,
+      "recent_years": [
+        2021,
+        2025
+      ],
+      "recent_run_rate": 7.52
+    }
+  },
+  "scoring_trend_established_sides": {
+    "ODI": {
+      "early_run_rate": 4.8,
+      "recent_run_rate": 5.28,
+      "early_years": [
+        2002,
+        2006
+      ],
+      "recent_years": [
+        2021,
+        2025
+      ]
+    },
+    "T20": {
+      "early_run_rate": 8.02,
+      "recent_run_rate": 8.39,
+      "early_years": [
+        2005,
+        2009
+      ],
+      "recent_years": [
+        2021,
+        2025
+      ]
+    }
+  },
+  "powerplay_total_correlation": 0.479,
+  "powerplay_total_correlation_by_format": {
+    "ODI": 0.542,
+    "T20": 0.728
+  },
+  "best_forecast_accuracy": 0.7368,
+  "best_forecast_correct": 1341,
+  "forecast_range": [
+    0.6918,
+    0.7368
+  ],
+  "blind_guess_accuracy": 0.5088,
+  "test_matches": 1820
+}

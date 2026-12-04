@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import './App.css'
-import cricketPlayer from './assets/batter-at-crease.jpg'
-import cricketCelebration from './assets/wicket-celebration.png'
-import { aboutMe, conclusionParagraphs, introParagraphs, introSources, questions } from './content'
+import batterPhoto from './assets/batter-walking.png'
+import trophyPhoto from './assets/trophy-celebration.jpg'
+import { aboutMe, conclusionParagraphs, introParagraphs, introSources, questionAnswers } from './content'
 
 const tabs = [
   'Introduction', 'DataPrep_EDA', 'Clustering', 'PCA', 'NaiveBayes', 'DecTrees',
-  'Regression', 'AdaBoost', 'GradientBoosting', 'XGBoost', 'SVM', 'NN',
+  'Regression', 'AdaBoost', 'GradientBoosting', 'XGBoost',
   'Conclusions', 'About Me',
 ]
 
@@ -105,7 +105,7 @@ const edaFigures = (eda) => [
   {
     name: 'scoring-trend.png',
     alt: 'Line chart of mean first-innings run rate per year for both formats with error bands',
-    caption: 'Figure 8: Average scoring rates have drifted upward in both formats across two decades, with shaded bands showing the uncertainty in each yearly average. The twenty-over line is far more volatile because fewer matches and shorter innings make each year’s mean less stable.',
+    caption: 'Figure 8: The average scoring rate has risen slowly in the fifty-over game and shows no steady trend in the twenty-over game, with shaded bands showing the uncertainty in each yearly average. The twenty-over line is far more volatile because fewer matches and shorter innings make each year’s mean less stable.',
   },
   {
     name: 'boundary-and-dots.png',
@@ -115,7 +115,7 @@ const edaFigures = (eda) => [
   {
     name: 'powerplay-vs-total.png',
     alt: 'Scatter plot of powerplay runs against the final first-innings total with fitted lines',
-    caption: `Figure 10: A strong powerplay is only loosely connected to the eventual total, with a correlation of about ${eda.powerplay_correlation.toFixed(2)} across all matches. The wide vertical scatter at every powerplay score shows that many fast starts were not converted and many slow starts recovered.`,
+    caption: `Figure 10: Powerplay runs and the final total rise together, with a correlation of ${eda.powerplay_correlation_by_format.ODI.toFixed(2)} in the fifty-over game and ${eda.powerplay_correlation_by_format.T20.toFixed(2)} in the twenty-over game. The wide vertical scatter at every powerplay score shows that many fast starts were not converted and many slow starts recovered.`,
   },
   {
     name: 'toss-and-result.png',
@@ -135,7 +135,7 @@ const edaFigures = (eda) => [
   {
     name: 'weather-vs-scoring.png',
     alt: 'Line chart of mean run rate against bands of match-day maximum temperature',
-    caption: 'Figure 14: Match-day temperature collected from the weather API moves the scoring rate very little within either format. The lines stay close to flat across a thirty-degree range, which argues against heat being a major driver of scoring.',
+    caption: 'Figure 14: Scoring rate against the match-day maximum temperature collected from the weather API. The fifty-over line is almost flat and the twenty-over line moves up and down with no steady direction, which argues against heat being a major driver of scoring.',
   },
   {
     name: 'clean-sample-table.png',
@@ -162,6 +162,7 @@ function App() {
   const [unsupervised, setUnsupervised] = useState(null)
   const [supervised, setSupervised] = useState(null)
   const [part4, setPart4] = useState(null)
+  const [part5, setPart5] = useState(null)
   const [reportError, setReportError] = useState('')
 
   useEffect(() => {
@@ -177,13 +178,15 @@ function App() {
       load('clustering-pca-results.json'),
       load('supervised-results.json'),
       load('regression-adaboost-results.json'),
+      load('gradient-xgboost-results.json'),
     ])
-      .then(([edaData, unsupervisedData, supervisedData, part4Data]) => {
+      .then(([edaData, unsupervisedData, supervisedData, part4Data, part5Data]) => {
         if (cancelled) return
         setEda(edaData)
         setUnsupervised(unsupervisedData)
         setSupervised(supervisedData)
         setPart4(part4Data)
+        setPart5(part5Data)
       })
       .catch(() => {
         if (!cancelled) setReportError('The computed results could not be loaded.')
@@ -210,17 +213,17 @@ function App() {
 
       <div className="intro-gallery">
         <figure className="intro-figure">
-          <img src={cricketPlayer} alt="A batter waiting at the crease for the next delivery" />
+          <img src={batterPhoto} alt="A batter in helmet and pads walking on a cricket field" />
           <figcaption>
             A batter faces every delivery alone, judging length and line in under half a second.
             The accumulation of those individual judgements across an innings is what produces a total.
           </figcaption>
         </figure>
         <figure className="intro-figure">
-          <img src={cricketCelebration} alt="Cricket players celebrating a wicket together" />
+          <img src={trophyPhoto} alt="A cricket team celebrating with a trophy amid confetti after winning a final" />
           <figcaption>
-            Wickets shift a match more sharply than runs do, because they remove a side&apos;s ability to accelerate later.
-            A team that keeps wickets in hand retains options that a team rebuilding does not have.
+            A side celebrates winning the final of a world tournament. Finals like this are remembered for single moments,
+            but the result is built from every over of both innings.
           </figcaption>
         </figure>
       </div>
@@ -242,8 +245,21 @@ function App() {
       </div>
 
       <div className="questions-box">
-        <h3>Ten questions this project sets out to answer</h3>
-        <ol>{questions.map((question) => <li key={question}>{question}</li>)}</ol>
+        <h3>Q&amp;A</h3>
+        <p className="qa-lead">
+          The ten questions this project set out to answer, each with what the record of completed
+          matches showed. Two of them, on whether scoring has become faster and on the single most
+          important piece of information, changed shape once the evidence was in, and their
+          answers say how.
+        </p>
+        <ol className="qa-list">
+          {questionAnswers.map((item) => (
+            <li key={item.question}>
+              <strong>{item.question}</strong>
+              <span>{item.answer}</span>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   )
@@ -331,8 +347,11 @@ function App() {
             <p>
               Supplies the maximum temperature, minimum temperature and rainfall recorded on each
               match date at the busiest host cities, meaning every city with at least 38 matches
-              in the cleaned data. No key is required, so this part of the pipeline can be
-              reproduced by anyone.
+              in the cleaned data
+              {eda?.weather_cities ? ` (${eda.weather_cities} cities, ${eda.weather_rows.toLocaleString()} match days)` : ''}.
+              No key is required, so this part of the pipeline can be reproduced by anyone. A few
+              city names are shared with larger places elsewhere, such as Hamilton in New Zealand
+              and Hamilton in Canada, so their coordinates are fixed by hand in the code.
             </p>
             <div className="api-box">
               <h3>Endpoints and example requests</h3>
@@ -416,6 +435,16 @@ function App() {
           </div>
         ) : null}
 
+        <div className="model-section-block">
+          <h4>Known limits of the cleaned data</h4>
+          <ol>
+            <li>Women&apos;s twenty-over internationals are not included, because only the men&apos;s twenty-over archive was downloaded. All women&apos;s matches in the data are fifty-over matches.</li>
+            <li>Matches decided by a revised rain target were removed where the archive records one, but a small number of shortened matches carry no such record and remain; one of them is labelled as chased although the chasing side finished with fewer runs.</li>
+            <li>Where the archive gives no city, the city was taken from the ground&apos;s name using a fixed list in the code, for example Harare Sports Club to Harare.</li>
+            <li>Weather was collected only for the busiest host cities, so about half of the matches have a weather reading; two city names could not be located by the weather service and were skipped.</li>
+          </ol>
+        </div>
+
         <h3>All data files</h3>
         <DataLinks items={[
           { href: dataUrl('cricsheet-matches-raw.csv'), label: 'Raw flattened matches (CSV)', download: true },
@@ -468,8 +497,10 @@ function App() {
             : '.'}
           {' '}Format is the dominant structure in the data, separating totals, scoring rates,
           boundary shares and dot-ball shares into two distinct populations. The powerplay is
-          weaker evidence than commentary implies, correlating with the final total at only
-          {eda ? ` ${eda.powerplay_correlation}` : ''}. These observations set up the grouping
+          a useful but incomplete guide to the final total: within a format the two are
+          correlated at
+          {eda ? ` ${eda.powerplay_correlation_by_format.ODI} for fifty-over matches and ${eda.powerplay_correlation_by_format.T20} for twenty-over matches` : ' moderate levels'},
+          which leaves much of the total undecided when the powerplay ends. These observations set up the grouping
           work on the Clustering tab and the prediction work on the supervised tabs.
         </p>
       </section>
@@ -1799,9 +1830,9 @@ function App() {
                   caption="Figure 14: Logistic regression against the three Naive Bayes variants from Part 3, all scored on the same test matches. The dashed line is the accuracy of always guessing the more common outcome."
                 />
                 <Figure
-                  name="model-comparison.png"
+                  name="final-model-comparison.png"
                   alt="Bar chart of test accuracy for every classifier on the site"
-                  caption="Figure 15: Every classifier built so far, scored on the same untouched test set. The two Part 4 models finish first and second, though the whole field sits within five points."
+                  caption="Figure 15: Every classifier on the site, including the two boosting models added later, scored on the same untouched test set. Logistic regression finishes first, though the whole field sits within five points."
                 />
               </div>
             </>
@@ -2083,9 +2114,9 @@ function App() {
                   caption="Figure 11: How much each measurement contributes across all the stumps, weighted by their votes. The total carries the most weight, followed by run rate, powerplay scoring rate and wickets lost."
                 />
                 <Figure
-                  name="model-comparison.png"
+                  name="final-model-comparison.png"
                   alt="Bar chart of test accuracy for every classifier on the site"
-                  caption="Figure 12: AdaBoost alongside every other classifier, all scored on the same untouched test set. It edges past the best decision tree and finishes just behind logistic regression."
+                  caption="Figure 12: AdaBoost alongside every other classifier on the site, all scored on the same untouched test set. It edges past the best decision tree and finishes just behind logistic regression."
                 />
               </div>
             </>
@@ -2116,6 +2147,641 @@ function App() {
     )
   }
 
+  // ------------------------------------------------------ gradient boosting
+
+  const renderGradientBoosting = () => {
+    const results = part5
+    const gb = results?.gradient_boosting
+    const ada = part4?.adaboost
+    const recallOf = (matrix, row) => matrix[row][row] / (matrix[row][0] + matrix[row][1])
+    const correctOf = (matrix) => matrix[0][0] + matrix[1][1]
+    const gap = gb && ada ? (gb.accuracy - ada.accuracy) * 100 : 0
+    const gapMatches = gb && ada ? correctOf(gb.confusion_matrix) - correctOf(ada.confusion_matrix) : 0
+    return (
+      <section className="content-panel assignment-panel">
+        <header className="assignment-heading">
+          <span className="eyebrow">Supervised learning</span>
+          <h2>Gradient Boosting</h2>
+          <p>A forecast built as a running sum of small trees, each one correcting what is left.</p>
+        </header>
+
+        <section className="assignment-section">
+          <h3>Overview</h3>
+          <p>
+            Gradient boosting builds its model as a <strong>running sum of small trees</strong>. It
+            starts from a single constant prediction, the same for every row. A small tree is then
+            fitted and a fraction of its output is added to the prediction; a second small tree is
+            fitted and added in the same way, and so on for hundreds of rounds. No tree is ever
+            changed after it has been added. The final model is simply the starting value plus the
+            scaled outputs of every tree, and each tree only has to improve slightly on the sum of
+            the ones before it.
+          </p>
+          <p>
+            What each new tree is fitted to is the key idea. Training means making a{' '}
+            <strong>loss</strong> as small as possible, where the loss measures how wrong the
+            current predictions are. The fastest way to reduce a loss is to move each prediction in
+            the direction in which the loss falls most steeply, which is the{' '}
+            <strong>negative gradient</strong> of the loss with respect to that prediction. Each new
+            tree is therefore fitted to the negative gradients, so adding it is one step of gradient
+            descent taken by the whole model at once. For squared-error loss the negative gradient
+            is exactly the <strong>ordinary residual</strong>, the actual value minus the current
+            prediction, so the new tree is literally fitted to what the model still gets wrong, as
+            Figure 1 shows. For a two-class problem like this one the loss is the log loss, and the
+            negative gradient becomes the actual outcome (0 or 1) minus the predicted probability,
+            which is the same idea of a residual in probability terms.
+          </p>
+          <p>
+            The <strong>learning rate</strong> is the fraction of each tree that is added, a number
+            between 0 and 1. A small learning rate takes small, cautious steps, so no single tree
+            can pull the model far, but more trees are needed to reach the same fit. A large
+            learning rate reaches a good fit in few trees but can overshoot. This is also why{' '}
+            <strong>too many trees overfit</strong>. Every added tree lowers the error on the
+            training rows, because that is what it was fitted to do. After the real pattern has been
+            captured, the remaining residuals are mostly noise, and later trees start fitting that
+            noise, so the error on rows the model has not seen stops falling and then rises again
+            (Figure 2). The number of trees therefore has to be chosen on held-out data rather than
+            pushed as high as possible. The difference from AdaBoost is in how the next tree is
+            pointed at the mistakes: AdaBoost reweights the rows, while gradient boosting fits the
+            next tree to the residuals directly, which works for any loss that has a gradient.
+          </p>
+          <div className="analysis-figure-grid">
+            <Figure
+              name="concept-gradient-boosting-sum.png"
+              alt="Six panels showing a model built up from small trees fitted to residuals"
+              caption="Figure 1: Gradient boosting on a small made-up example with squared-error loss. The top row shows the model after 0, 1 and 3 trees, the bottom row shows the residuals each new tree is fitted to, and the last panel shows the running sum of 30 trees following the data."
+              wide
+            />
+            <Figure
+              name="concept-learning-rate-overfitting.png"
+              alt="Training and validation error against number of trees for a small and a large learning rate"
+              caption="Figure 2: Training error keeps falling as trees are added, but validation error reaches a low point and then climbs again. With a large learning rate the low point arrives after far fewer trees, and the climb afterwards is steeper."
+              wide
+            />
+          </div>
+        </section>
+
+        <section className="assignment-section">
+          <h3>Data Prep</h3>
+          <p>
+            Gradient boosting is supervised, so it needs <strong>labelled</strong> data: every row
+            carries the <em>Defended</em> or <em>Chased</em> answer the model is learning to
+            predict. It uses the same question, the same matches and the{' '}
+            <strong>same disjoint 70/30 split</strong> as every other classifier on this site,
+            matched by match ID, with{' '}
+            {results ? `${results.train_rows.toLocaleString()} training and ${results.test_rows.toLocaleString()} testing matches` : 'the same training and testing matches'}.
+            The training set builds the model and the testing set measures it. They must be disjoint
+            because a boosted model can keep adding trees until it fits its training rows almost
+            perfectly, so only matches it never saw can show whether it learned the game or just
+            those rows.
+          </p>
+          <p>
+            The columns are the eleven numeric first-innings measurements (runs, wickets, fours,
+            sixes, extras, powerplay runs and wickets, run rate, powerplay run rate, boundary share
+            and dot-ball share) and three categorical ones: format, gender and toss decision. No
+            second-innings column is used. scikit-learn&apos;s gradient boosting needs numbers, so
+            the three categorical columns were <strong>one-hot encoded</strong> with{' '}
+            <em>pandas.get_dummies</em>, giving one 0/1 column per category and{' '}
+            {gb ? gb.n_features : 17} inputs in all. No scaling was applied, because a tree only
+            compares one column against a threshold. To tune without touching the test set, the
+            training set was divided once more into{' '}
+            {gb ? gb.fit_rows.toLocaleString() : ''} fitting rows and{' '}
+            {gb ? gb.validation_rows.toLocaleString() : ''} validation rows.
+          </p>
+          <div className="raw-clean-grid">
+            <Figure
+              name="gb-data-sample.png"
+              alt="Table image of labelled, fully numeric rows used for gradient boosting"
+              caption="Figure 3: A sample of the data used, with the label in front and the one-hot encoded columns at the end. Every input is a number and every row carries its outcome."
+              wide
+            />
+            <Figure
+              name="gb-train-sample.png"
+              alt="Table image of the first rows of the gradient boosting training set"
+              caption="Figure 4: The first rows of the training set. These are the same matches every other classifier on the site was trained on."
+              wide
+            />
+            <Figure
+              name="gb-test-sample.png"
+              alt="Table image of the first rows of the gradient boosting testing set"
+              caption="Figure 5: The first rows of the testing set. None of these match IDs appears in the training set, and the set was scored only once."
+              wide
+            />
+          </div>
+          <DataLinks items={[
+            { href: dataUrl('gradient-boosting-train.csv'), label: 'Training set, one-hot encoded (CSV)', download: true },
+            { href: dataUrl('gradient-boosting-test.csv'), label: 'Testing set, one-hot encoded (CSV)', download: true },
+            { href: dataUrl('cricsheet-matches-clean.csv'), label: 'Cleaned source data (CSV)', download: true },
+            { href: dataUrl('cricsheet-matches-raw.csv'), label: 'Raw source data (CSV)', download: true },
+            { href: 'https://cricsheet.org/downloads/', label: 'Original raw archives' },
+          ]} />
+        </section>
+
+        <section className="assignment-section">
+          <h3>Code</h3>
+          <p>
+            Written in Python with <em>scikit-learn</em>&apos;s <em>GradientBoostingClassifier</em>.
+            The validation curves come from <em>staged_predict_proba</em>, which returns the
+            model&apos;s predictions after every added tree, scored with <em>log_loss</em>.{' '}
+            <em>pandas.get_dummies</em> performs the one-hot encoding and <em>Matplotlib</em> draws
+            the figures.
+          </p>
+          <CodeLinks items={[
+            { file: 'gradient_xgboost.py', label: 'gradient_xgboost.py — gradient boosting and XGBoost' },
+            { file: 'concept_figures.py', label: 'concept_figures.py — overview diagrams' },
+            { file: 'regression_adaboost.py', label: 'regression_adaboost.py — shared one-hot encoding' },
+            { file: 'build_dataset.py', label: 'build_dataset.py — upstream data pipeline' },
+          ]} />
+        </section>
+
+        <section className="assignment-section">
+          <h3>Results</h3>
+          {gb && ada ? (
+            <>
+              <h4>Tuning the learning rate, the tree depth and the number of trees</h4>
+              <p>
+                Two settings were tuned together: {gb.learning_rates.length} learning rates (
+                {gb.learning_rates.join(', ')}) and {gb.depths.length} tree depths (
+                {gb.depths.join(', ')}), {gb.learning_rates.length * gb.depths.length} combinations
+                in all. Each was fitted on the fitting rows for {gb.max_trees.toLocaleString()}{' '}
+                trees, and the validation error was recorded after every single tree. The error
+                used is the log loss, which measures how far the predicted probabilities are from
+                what happened and, unlike accuracy, changes smoothly as trees are added. That gives
+                a third tuned setting for free, the number of trees, read off as the low point of
+                each curve.
+              </p>
+              <div className="analysis-figure-grid">
+                <Figure
+                  name="gb-validation-error.png"
+                  alt="Validation log loss against number of trees for four learning rates"
+                  caption={`Figure 6: Validation error as trees are added, for each learning rate at tree depth ${gb.chosen.max_depth}, with the low point of each curve marked. Lower learning rates follow the same path more slowly and need several times as many trees to reach the same error.`}
+                  wide
+                />
+                <Figure
+                  name="gb-validation-depth.png"
+                  alt="Validation log loss against number of trees for four tree depths"
+                  caption={`Figure 7: The same curves by tree depth, at a learning rate of ${gb.chosen.learning_rate}. Deeper trees reach their low point within a few dozen trees and then overfit sharply, while the shallowest trees keep improving for far longer.`}
+                />
+                <Figure
+                  name="gb-tuning-grid.png"
+                  alt="Grid of the lowest validation log loss for each depth and learning rate"
+                  caption="Figure 8: The lowest validation error reached by each combination, and the number of trees at which it was reached. The chosen combination is outlined, and shallower trees do better across every learning rate."
+                />
+              </div>
+              <p>
+                The lowest validation error, {gb.chosen.val_log_loss.toFixed(4)}, came from trees of
+                depth {gb.chosen.max_depth} at a learning rate of {gb.chosen.learning_rate} after{' '}
+                {gb.chosen.n_estimators} trees, with a validation accuracy of{' '}
+                {percent(gb.chosen.val_accuracy)}. Two patterns stand out in the grid. The whole
+                grid is very flat, with every combination within{' '}
+                {(Math.max(...gb.grid.map((cell) => cell.val_log_loss)) - gb.chosen.val_log_loss).toFixed(3)}{' '}
+                of the best, so the
+                result does not hinge on the exact settings. And shallow trees win: the best row is
+                depth 1, where every tree asks a single question, exactly like the stumps in
+                AdaBoost. Deeper trees can model how two measurements interact, but here that extra
+                freedom was spent on noise.
+              </p>
+              <Figure
+                name="gb-overfitting.png"
+                alt="Training and validation log loss for the chosen settings and for deep trees with a fast learning rate"
+                caption={`Figure 9: Fitting and validation error for the chosen settings (left) and for depth-${gb.overfit_example.max_depth} trees at a learning rate of ${gb.overfit_example.learning_rate} (right). On the right the fitting error falls almost to zero while the validation error climbs steeply, which is overfitting.`}
+                wide
+              />
+              <p>
+                Figure 9 shows why the number of trees cannot simply be set high. With trees of
+                depth {gb.overfit_example.max_depth} and a learning rate of{' '}
+                {gb.overfit_example.learning_rate}, validation error is lowest after only{' '}
+                {gb.overfit_example.best_trees} trees, at{' '}
+                {gb.overfit_example.best_val_log_loss.toFixed(3)}. By{' '}
+                {gb.max_trees.toLocaleString()} trees the error on the fitting rows has fallen to{' '}
+                {gb.overfit_example.final_train_log_loss.toFixed(3)}, meaning the model reproduces
+                those matches almost perfectly, while the validation error has roughly doubled to{' '}
+                {gb.overfit_example.final_val_log_loss.toFixed(2)}. The chosen settings barely
+                overfit at all, because single-question trees add very little capacity per round.
+              </p>
+
+              <h4>Final model on the test set</h4>
+              <p>
+                The chosen settings were checked with 5-fold cross-validation on the full training
+                set, which gave {percent(gb.cv_accuracy)} (± {(gb.cv_std * 100).toFixed(1)} points).
+                The model was then refitted on every training row and scored once on the test set.
+              </p>
+              <div className="metric-strip">
+                <div><span>Test accuracy</span><strong>{percent(gb.accuracy)}</strong></div>
+                <div><span>Area under ROC curve</span><strong>{gb.roc_auc.toFixed(3)}</strong></div>
+                <div><span>Training accuracy</span><strong>{percent(gb.train_accuracy)}</strong></div>
+              </div>
+              <div className="analysis-figure-grid">
+                <Figure
+                  name="gb-confusion-matrix.png"
+                  alt="Confusion matrix for gradient boosting on the testing set"
+                  caption={`Figure 10: The gradient boosting confusion matrix on the test set. It identifies ${percent(recallOf(gb.confusion_matrix, 0), 0)} of the totals that were chased down and ${percent(recallOf(gb.confusion_matrix, 1), 0)} of those that were defended.`}
+                />
+                <Figure
+                  name="gb-vs-adaboost.png"
+                  alt="Bar charts comparing gradient boosting with AdaBoost on accuracy and area under the ROC curve"
+                  caption="Figure 11: Gradient boosting beside the AdaBoost model from Part 4, on the same test matches. The two are almost level on accuracy, and gradient boosting is slightly ahead on area under the ROC curve."
+                />
+              </div>
+              <p>
+                Gradient boosting was right on {percent(gb.accuracy)} of the{' '}
+                {results.test_rows.toLocaleString()} test matches, against{' '}
+                {percent(results.majority_class_baseline)} for always guessing the more common
+                outcome. Its training accuracy of {percent(gb.train_accuracy)} is close to its test
+                accuracy, so the chosen model has not overfitted.
+              </p>
+
+              <h4>Comparison with AdaBoost</h4>
+              <p>
+                AdaBoost reached {percent(ada.accuracy)} on the same test matches, so gradient
+                boosting finished {Math.abs(gap).toFixed(1)} points{' '}
+                {gap >= 0 ? 'ahead' : 'behind'}, a difference of {Math.abs(gapMatches)} matches out
+                of {results.test_rows.toLocaleString()}. That is far too small to call either one
+                better at picking the winner. On the area under the ROC curve, which scores how well
+                the predicted probabilities rank the matches rather than only whether each call was
+                right, gradient boosting is slightly ahead, {gb.roc_auc.toFixed(3)} against{' '}
+                {ada.roc_auc.toFixed(3)}. The two arrive at nearly the same place by different
+                routes: both ended up as a few hundred single-question trees, AdaBoost steering each
+                one by reweighting the matches and gradient boosting by fitting each one to the
+                remaining error. Both also lean on the same measurements. In the gradient boosting
+                model, {Object.keys(gb.importance)[0].toLowerCase()} accounts for{' '}
+                {percent(Object.values(gb.importance)[0], 0)} of the total importance,{' '}
+                {Object.keys(gb.importance)[1].toLowerCase()} for{' '}
+                {percent(Object.values(gb.importance)[1], 0)} and{' '}
+                {Object.keys(gb.importance)[2].toLowerCase()} for{' '}
+                {percent(Object.values(gb.importance)[2], 0)}.
+              </p>
+            </>
+          ) : pending('the gradient boosting results')}
+        </section>
+
+        <section className="assignment-section">
+          <h3>Conclusions</h3>
+          <p>
+            A more flexible way of combining small rules did not produce a better forecast of
+            whether a total would be defended. Given the freedom to use deeper rules that combine
+            several measurements at once, the evidence preferred the simplest rules available, each
+            asking one question about the innings. That says something about the game: the link
+            between a first innings and the result is made of a few broad tendencies, mainly how
+            many runs were scored, how fast, and how many wickets it cost, and those tendencies add
+            up rather than interacting in complicated ways.
+          </p>
+          <p>
+            The same pattern appeared when the forecast was allowed to keep refining itself. Past a
+            certain point, more refinement only memorised the particular matches it had been shown
+            and became worse at judging new ones. For anyone weighing up a match at the innings
+            break, the practical lesson is that a short list of plain facts about the first innings
+            carries nearly all of the usable signal, and that elaborate reasoning on top of those
+            facts is more likely to mislead than to help.
+          </p>
+        </section>
+      </section>
+    )
+  }
+
+  // ---------------------------------------------------------------- xgboost
+
+  const renderXGBoost = () => {
+    const results = part5
+    const xg = results?.xgboost
+    const gb = results?.gradient_boosting
+    const table = results?.comparison
+    const recallOf = (matrix, row) => matrix[row][row] / (matrix[row][0] + matrix[row][1])
+    const best = table?.[0]
+    const second = table?.[1]
+    const last = table?.[table.length - 1]
+    const xgRank = table ? table.findIndex((row) => row.model === 'XGBoost') + 1 : 0
+    const importance = xg ? Object.entries(xg.importance) : []
+    return (
+      <section className="content-panel assignment-panel">
+        <header className="assignment-heading">
+          <span className="eyebrow">Supervised learning</span>
+          <h2>XGBoost</h2>
+          <p>Gradient boosting with a built-in penalty for complexity, and a rule for when to stop.</p>
+        </header>
+
+        <section className="assignment-section">
+          <h3>Overview</h3>
+          <p>
+            XGBoost, short for extreme gradient boosting, is gradient boosting with several
+            additions, and the most important is a <strong>regularised objective</strong>. Plain
+            gradient boosting only tries to reduce the loss. XGBoost reduces the loss{' '}
+            <em>plus</em> a penalty on how complicated each tree is: objective = loss + gamma × (the
+            number of leaves) + ½ × lambda × (the sum of the squared leaf weights). The leaf weight
+            is the value a leaf adds to the prediction. <strong>Gamma</strong> charges a fixed price
+            for every leaf, so a split is only kept if it reduces the loss by more than gamma;
+            otherwise it is pruned away. <strong>Lambda</strong> penalises large leaf weights, which
+            shrinks every leaf&apos;s value towards zero and shrinks leaves containing few rows the
+            most, since those are the least trustworthy.
+          </p>
+          <p>
+            Both penalties sit inside the formulas XGBoost uses to grow a tree. Where gradient
+            boosting uses only the gradient of the loss, XGBoost also uses its curvature, so for
+            each leaf it knows the total gradient G and the total curvature H of the rows inside it.
+            The best weight for the leaf is then −G / (H + lambda), and the gain from a split is
+            half the improvement in G² / (H + lambda) across the two children, minus gamma. A larger
+            lambda makes every weight smaller, and a larger gamma makes fewer splits worth making,
+            as Figure 1 shows. The penalties therefore act while the tree is being built, rather
+            than being applied to a finished tree afterwards.
+          </p>
+          <p>
+            The second addition used here is <strong>early stopping</strong>. Instead of fixing the
+            number of trees in advance, the model is given a validation set that it does not train
+            on, and after every round it measures its loss on that set. When the validation loss
+            has failed to improve for a set number of rounds, called the patience, training stops
+            and the model from the best round is kept (Figure 2). This chooses the number of trees
+            automatically and guards against the overfitting seen on the Gradient Boosting tab.
+            XGBoost also adds practical features: each tree can be grown on a random sample of the
+            rows and columns, which reduces overfitting further, split points are found from
+            histograms of the data, which makes training fast, and missing values are handled
+            without any preparation.
+          </p>
+          <div className="analysis-figure-grid">
+            <Figure
+              name="concept-xgboost-regularisation.png"
+              alt="Left, leaf weight shrinking as lambda grows; right, splits kept or pruned against a gamma threshold"
+              caption="Figure 1: The two penalties in XGBoost's objective. Left, a larger lambda shrinks leaf weights, and leaves with few rows shrink fastest; right, a split is only kept when the loss it removes is greater than gamma."
+              wide
+            />
+            <Figure
+              name="concept-early-stopping.png"
+              alt="Training and validation loss by round with the best round and the stopping point marked"
+              caption="Figure 2: Early stopping on an illustrative example. Training loss keeps falling, but once the validation loss has gone a set number of rounds without improving, training stops and the model from the best round is kept."
+            />
+          </div>
+        </section>
+
+        <section className="assignment-section">
+          <h3>Data Prep</h3>
+          <p>
+            XGBoost is supervised, so it needs <strong>labelled</strong> data, and it needs every
+            input to be <strong>numeric</strong>. The label is the same <em>Defended</em> or{' '}
+            <em>Chased</em> outcome used throughout, stored as 1 and 0. Eleven of the fourteen
+            columns are already numbers. The other three, format, gender and toss decision, are
+            text in the cleaned data, so they were turned into numbers by{' '}
+            <strong>one-hot encoding</strong> with <em>pandas.get_dummies</em>: each text column is
+            replaced by one 0/1 column per category, as Figures 3 and 4 show. A twenty-over match
+            becomes a 0 in <em>match_type_ODI</em> and a 1 in <em>match_type_T20</em>. One-hot
+            encoding was used rather than numbering the categories 1, 2, 3 because these categories
+            have no order. The result is {xg ? xg.n_features : 17} numeric inputs.
+          </p>
+          <p>
+            The <strong>same disjoint 70/30 split</strong> as every other model is used, with{' '}
+            {results ? `${results.train_rows.toLocaleString()} training and ${results.test_rows.toLocaleString()} testing matches` : 'the same training and testing matches'},
+            matched by match ID. Early stopping needs a third set, because the rows used to decide
+            when to stop must not be the rows the trees are grown on, and must not be the test rows
+            either. The training set was therefore divided into a <strong>fitting set</strong> of{' '}
+            {xg ? xg.fit_rows.toLocaleString() : ''} matches (75 percent) and a{' '}
+            <strong>validation set</strong> of {xg ? xg.validation_rows.toLocaleString() : ''}{' '}
+            matches (25 percent), stratified so both keep the same balance of outcomes. All three
+            sets are disjoint. That matters twice over here: a model scored on rows it trained on
+            reports memory rather than skill, and a test set that had also been used to decide when
+            to stop would no longer be an honest final check.
+          </p>
+          <div className="raw-clean-grid">
+            <Figure
+              name="xgb-onehot-before.png"
+              alt="Table image of three categorical text columns before encoding"
+              caption="Figure 3: The three categorical columns as stored in the cleaned data. XGBoost cannot use text such as ODI, female or field directly."
+              wide
+            />
+            <Figure
+              name="xgb-onehot-after.png"
+              alt="Table image of the same rows after one-hot encoding"
+              caption="Figure 4: The same rows after one-hot encoding. Each category has its own 0/1 column, and every row has exactly one 1 for each original column."
+              wide
+            />
+            <Figure
+              name="xgb-fit-sample.png"
+              alt="Table image of the first rows of the XGBoost fitting set"
+              caption="Figure 5: The first rows of the fitting set, the part of the training set the trees are grown on during tuning. The label is in front and the one-hot columns are at the end."
+              wide
+            />
+            <Figure
+              name="xgb-validation-sample.png"
+              alt="Table image of the first rows of the XGBoost validation set"
+              caption="Figure 6: The first rows of the validation set, used for early stopping and for comparing settings. No tree is ever grown on these rows during tuning."
+              wide
+            />
+            <Figure
+              name="xgb-test-sample.png"
+              alt="Table image of the first rows of the XGBoost testing set"
+              caption="Figure 7: The first rows of the testing set. It played no part in fitting, early stopping or tuning, and was scored once at the end."
+              wide
+            />
+          </div>
+          <DataLinks items={[
+            { href: dataUrl('xgboost-fit.csv'), label: 'Fitting set (CSV)', download: true },
+            { href: dataUrl('xgboost-validation.csv'), label: 'Validation set (CSV)', download: true },
+            { href: dataUrl('xgboost-test.csv'), label: 'Testing set (CSV)', download: true },
+            { href: dataUrl('cricsheet-matches-clean.csv'), label: 'Cleaned source data (CSV)', download: true },
+            { href: dataUrl('cricsheet-matches-raw.csv'), label: 'Raw source data (CSV)', download: true },
+            { href: 'https://cricsheet.org/downloads/', label: 'Original raw archives' },
+          ]} />
+        </section>
+
+        <section className="assignment-section">
+          <h3>Code</h3>
+          <p>
+            Written in Python with the <em>xgboost</em> package
+            {results ? ` (version ${results.xgboost_version})` : ''}, using its{' '}
+            <em>XGBClassifier</em>. Early stopping is switched on with{' '}
+            <em>early_stopping_rounds</em> and an <em>eval_set</em> holding the validation rows, and
+            the loss after every round is read back with <em>evals_result</em>.{' '}
+            <em>pandas.get_dummies</em> performs the one-hot encoding, and <em>scikit-learn</em>{' '}
+            provides the splits and the evaluation measures.
+          </p>
+          <CodeLinks items={[
+            { file: 'gradient_xgboost.py', label: 'gradient_xgboost.py — gradient boosting and XGBoost' },
+            { file: 'concept_figures.py', label: 'concept_figures.py — overview diagrams' },
+            { file: 'regression_adaboost.py', label: 'regression_adaboost.py — shared one-hot encoding' },
+            { file: 'build_dataset.py', label: 'build_dataset.py — upstream data pipeline' },
+          ]} />
+        </section>
+
+        <section className="assignment-section">
+          <h3>Results</h3>
+          {xg && gb && table ? (
+            <>
+              <h4>Early stopping and tuning</h4>
+              <p>
+                Every model was allowed up to {xg.max_rounds.toLocaleString()} rounds and stopped
+                when the validation log loss had not improved for {xg.patience} rounds in a row.
+                Tuning was done in two stages, always on the validation set. The first stage tried{' '}
+                {xg.depths.length} tree depths ({xg.depths.join(', ')}) with{' '}
+                {xg.learning_rates.length} learning rates ({xg.learning_rates.join(', ')}). The
+                second stage kept the best of those and tried {xg.lambdas.length} values of lambda (
+                {xg.lambdas.join(', ')}) with {xg.gammas.length} values of gamma (
+                {xg.gammas.join(', ')}), the two penalties in the regularised objective. In each
+                stage the setting with the highest validation accuracy at its early-stopped round
+                was kept, with ties going to the lower validation loss.
+              </p>
+              <Figure
+                name="xgb-early-stopping.png"
+                alt="Loss and accuracy by boosting round on fitting and validation rows, with the best round marked"
+                caption={`Figure 8: Early stopping for the chosen settings. The validation loss was lowest at round ${xg.chosen.rounds}; training continued for ${xg.patience} more rounds without improvement, shown shaded, and stopped at round ${xg.chosen.stopped_at}.`}
+                wide
+              />
+              <div className="analysis-figure-grid">
+                <Figure
+                  name="xgb-tuning-depth-rate.png"
+                  alt="Grid of validation accuracy by tree depth and learning rate"
+                  caption="Figure 9: How validation accuracy changes with tree depth and learning rate, with the early-stopped number of rounds in each cell and the chosen cell outlined. Lower learning rates need many more rounds, and the deepest trees do worst."
+                />
+                <Figure
+                  name="xgb-tuning-regularisation.png"
+                  alt="Grid of validation accuracy by lambda and gamma with average leaves per tree"
+                  caption="Figure 10: How validation accuracy changes with the two penalties, with the average number of leaves per tree in each cell. Raising gamma prunes leaves away, visible in the right-hand column, without improving accuracy."
+                />
+              </div>
+              <p>
+                Validation accuracy moved within a narrow band in the first stage, from{' '}
+                {percent(xg.stage1_accuracy_range[0])} to {percent(xg.stage1_accuracy_range[1])}.
+                The best was a tree depth of {xg.chosen.max_depth} at a learning rate of{' '}
+                {xg.chosen.learning_rate}. The second stage kept lambda = {xg.chosen.reg_lambda} and
+                gamma = {xg.chosen.gamma}, giving a validation accuracy of{' '}
+                {percent(xg.chosen.val_accuracy)}. The penalties behaved as the theory says: at the
+                chosen lambda, raising gamma from {xg.gammas[0]} to{' '}
+                {xg.gammas[xg.gammas.length - 1]} cut the average tree from{' '}
+                {xg.leaves_no_gamma.toFixed(1)} leaves to {xg.leaves_max_gamma.toFixed(1)}. But the
+                smaller trees were not more accurate, because trees of depth{' '}
+                {xg.chosen.max_depth} have at most {2 ** xg.chosen.max_depth} leaves and are already
+                simple. For the chosen settings, early stopping found the best round at{' '}
+                {xg.chosen.rounds} and halted at {xg.chosen.stopped_at}, out of a possible{' '}
+                {xg.max_rounds.toLocaleString()}.
+              </p>
+
+              <h4>Final model on the test set</h4>
+              <p>
+                With the settings fixed and the number of rounds set to the early-stopped{' '}
+                {xg.chosen.rounds}, 5-fold cross-validation on the full training set gave{' '}
+                {percent(xg.cv_accuracy)} (± {(xg.cv_std * 100).toFixed(1)} points). The model was
+                then refitted on the whole training set, fitting and validation rows together, and
+                scored once on the test set.
+              </p>
+              <div className="metric-strip">
+                <div><span>Test accuracy</span><strong>{percent(xg.accuracy)}</strong></div>
+                <div><span>Area under ROC curve</span><strong>{xg.roc_auc.toFixed(3)}</strong></div>
+                <div><span>Training accuracy</span><strong>{percent(xg.train_accuracy)}</strong></div>
+              </div>
+              <div className="analysis-figure-grid">
+                <Figure
+                  name="xgb-confusion-matrix.png"
+                  alt="Confusion matrix for XGBoost on the testing set"
+                  caption={`Figure 11: The XGBoost confusion matrix on the test set. It identifies ${percent(recallOf(xg.confusion_matrix, 0), 0)} of the totals that were chased down and ${percent(recallOf(xg.confusion_matrix, 1), 0)} of those that were defended.`}
+                />
+                <Figure
+                  name="xgb-feature-importance.png"
+                  alt="Bar chart of XGBoost feature importance by share of total gain"
+                  caption={`Figure 12: Feature importance, measured as each input's share of the total loss reduction across all splits. ${importance[0][0]} contributes the most, followed by ${importance[1][0].toLowerCase()}, ${importance[2][0].toLowerCase()} and ${importance[3][0].toLowerCase()}.`}
+                />
+              </div>
+              <p>
+                XGBoost was right on {percent(xg.accuracy)} of the test matches, with an area under
+                the ROC curve of {xg.roc_auc.toFixed(3)}. The feature importance plot gives the same
+                picture as every earlier model. {importance[0][0]} ({percent(importance[0][1], 0)})
+                and {importance[1][0].toLowerCase()} ({percent(importance[1][1], 0)}) carry more
+                than half of the total between them, {importance[2][0].toLowerCase()} and{' '}
+                {importance[3][0].toLowerCase()} add about{' '}
+                {percent(importance[2][1] + importance[3][1], 0)} more, and the powerplay, format,
+                gender and toss columns contribute almost nothing once those are known. Against
+                plain gradient boosting, XGBoost finished at {percent(xg.accuracy)} to{' '}
+                {percent(gb.accuracy)}, a difference of{' '}
+                {Math.abs(table.find((row) => row.model === 'XGBoost').correct - table.find((row) => row.model === 'Gradient boosting').correct)}{' '}
+                matches.
+              </p>
+
+              <h4>Every supervised model on the same test set</h4>
+              <p>
+                The table below puts every classifier built on this site side by side. All of them
+                answer the same question, were trained on the same{' '}
+                {results.train_rows.toLocaleString()} matches and were scored once on the same{' '}
+                {results.test_rows.toLocaleString()} untouched test matches.
+              </p>
+              <div className="table-wrap">
+                <table className="results-table comparison-table">
+                  <thead>
+                    <tr>
+                      <th>Rank</th><th>Model</th><th>Part</th><th>Test accuracy</th>
+                      <th>Correct of {results.test_rows.toLocaleString()}</th>
+                      <th>ROC AUC</th><th>Chased found</th><th>Defended found</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {table.map((row, index) => (
+                      <tr key={row.model} className={index === 0 ? 'best-row' : undefined}>
+                        <td>{index + 1}</td>
+                        <td>{row.model}</td>
+                        <td>{row.part}</td>
+                        <td>{percent(row.accuracy)}</td>
+                        <td>{row.correct.toLocaleString()}</td>
+                        <td>{row.roc_auc.toFixed(3)}</td>
+                        <td>{percent(row.chased_recall, 0)}</td>
+                        <td>{percent(row.defended_recall, 0)}</td>
+                      </tr>
+                    ))}
+                    <tr>
+                      <td>—</td><td>Always guess the more common outcome</td><td>—</td>
+                      <td>{percent(results.majority_class_baseline)}</td>
+                      <td>{Math.round(results.majority_class_baseline * results.test_rows).toLocaleString()}</td>
+                      <td>0.500</td><td>100%</td><td>0%</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <Figure
+                name="final-model-comparison.png"
+                alt="Bar chart of test accuracy for every supervised classifier on the site"
+                caption="Figure 13: The same comparison as a chart, coloured by the part of the project each model came from. Every model clears the majority-class baseline by a wide margin, and the top four sit within one point of each other."
+                wide
+              />
+              <p>
+                <strong>{best.model}</strong> did best, at {percent(best.accuracy)}. It finished{' '}
+                {((best.accuracy - second.accuracy) * 100).toFixed(1)} points ahead of the
+                runner-up, {second.model}, which is {best.correct - second.correct} more matches
+                called correctly out of {results.test_rows.toLocaleString()}, and{' '}
+                {((best.accuracy - last.accuracy) * 100).toFixed(1)} points ahead of the weakest
+                model, {last.model}. XGBoost placed {xgRank === 1 ? 'first' : xgRank === 2 ? 'second' : xgRank === 3 ? 'third' : `${xgRank}th`}.
+                The three boosted models are separated by only{' '}
+                {Math.max(...table.filter((row) => ['AdaBoost', 'Gradient boosting', 'XGBoost'].includes(row.model)).map((row) => row.correct)) - Math.min(...table.filter((row) => ['AdaBoost', 'Gradient boosting', 'XGBoost'].includes(row.model)).map((row) => row.correct))}{' '}
+                matches, which is well inside what a different random split would change, so they
+                are best described as tied. The lead of logistic regression is also small, but it
+                holds on the area under the ROC curve as well, where it has the highest value in the
+                table. The most likely explanation is that the pattern in this data is close to
+                additive: more runs and a higher scoring rate each push the odds the same way,
+                whatever the other measurements are. A model that assumes exactly that shape has
+                less to learn than models that must discover it from hundreds of trees. The linear
+                regression on the Regression tab is not in this table because it predicts a number,
+                the final total, rather than a class.
+              </p>
+            </>
+          ) : pending('the XGBoost results')}
+        </section>
+
+        <section className="assignment-section">
+          <h3>Conclusions</h3>
+          <p>
+            The most capable forecasting tool used in this project did not beat the simplest good
+            one. Given every advantage, including a penalty against needless complexity and a rule
+            for stopping at the right moment, it reached the same level as everything else: roughly
+            three results in four called correctly at the innings break. When tools this different
+            all stop at the same place, the limit lies in the information rather than in the tools.
+            What is known when the first innings ends is enough to call most matches and not enough
+            to call the rest.
+          </p>
+          <p>
+            What it relied on is as useful as how well it did. Four plain facts about the first
+            innings, the total, the scoring rate, the wickets lost and the share of balls not scored
+            from, carried almost all of the weight. The toss, the format, the powerplay and whether
+            the match was a men&apos;s or women&apos;s fixture added almost nothing once those were
+            known. For a captain, a coach or a commentator judging a total at the halfway point,
+            that is a short and practical checklist: how many, how quickly, how many wickets down,
+            and how many balls were wasted.
+          </p>
+        </section>
+      </section>
+    )
+  }
+
   // ------------------------------------------------------------ conclusions
 
   const renderConclusions = () => (
@@ -2127,28 +2793,56 @@ function App() {
       </header>
 
       <div className="text-block">
-        {conclusionParagraphs.slice(0, 2).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        <p>{conclusionParagraphs[0]}</p>
       </div>
-
-      <div className="intro-gallery">
-        <figure className="intro-figure">
-          <img src={cricketCelebration} alt="Cricket players celebrating together after a wicket" />
-          <figcaption>
-            Matches turn on accumulated work rather than single moments, and the record bears that out.
-            Sides that sustained an innings fared better than sides that merely started one well.
-          </figcaption>
-        </figure>
-        <figure className="intro-figure">
-          <img src={cricketPlayer} alt="A batter at the crease preparing to face a delivery" />
-          <figcaption>
-            Roughly three matches in ten still finished against what the first innings suggested.
-            That stubborn remainder is the part of the sport no amount of evidence removes.
-          </figcaption>
-        </figure>
+      <div className="story-figures">
+        <Figure
+          name="story-toss.png"
+          alt="Bar chart showing the toss winner won about half of all matches whichever choice was made"
+          caption="The side that won the toss won the match almost exactly half the time, whether it chose to bat or to field. The dashed line marks what a coin flip would give."
+        />
       </div>
 
       <div className="text-block">
-        {conclusionParagraphs.slice(2).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        <p>{conclusionParagraphs[1]}</p>
+      </div>
+      <div className="story-figures">
+        <Figure
+          name="story-safe-total.png"
+          alt="Bar charts of how often first-innings totals of different sizes were defended in each format"
+          caption="How often a first-innings total held up, by its size, in each format. The chance of defending a total climbs steadily with every extra band of runs, with no single safe number."
+        />
+      </div>
+
+      <div className="text-block">
+        {conclusionParagraphs.slice(2, 5).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      </div>
+      <div className="story-figures">
+        <Figure
+          name="story-forecast.png"
+          alt="Two grids of one hundred dots comparing a blind guess with a forecast from the first innings"
+          caption="Each dot is one match out of a hundred, and filled dots are results called correctly. A blind guess gets about half right, while using the first innings gets about three in four."
+        />
+      </div>
+
+      <div className="text-block">
+        {conclusionParagraphs.slice(5).map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+      </div>
+      <div className="intro-gallery">
+        <figure className="intro-figure">
+          <img src={trophyPhoto} alt="A cricket team celebrating with a trophy amid confetti after winning a final" />
+          <figcaption>
+            Trophies are won across a whole match rather than at the toss.
+            The long record shows that what a side does with the bat and ball decides far more than the coin.
+          </figcaption>
+        </figure>
+        <figure className="intro-figure">
+          <img src={batterPhoto} alt="A batter in helmet and pads walking on a cricket field" />
+          <figcaption>
+            About one match in four still finishes against what the first innings suggested.
+            That remainder is the part of the sport that no amount of evidence removes.
+          </figcaption>
+        </figure>
       </div>
     </section>
   )
@@ -2175,6 +2869,8 @@ function App() {
           <li>Run <code>clustering_pca.py</code> for the clustering, PCA and SVD results.</li>
           <li>Run <code>supervised_models.py</code> for the Naive Bayes and Decision Tree results.</li>
           <li>Run <code>regression_adaboost.py</code> for the linear regression, logistic regression and AdaBoost results.</li>
+          <li>Run <code>gradient_xgboost.py</code> for the gradient boosting and XGBoost results and the final comparison of every model.</li>
+          <li>Run <code>story_figures.py</code> for the plain-language charts on the Conclusions tab.</li>
         </ol>
       </div>
       <CodeLinks items={[
@@ -2184,42 +2880,12 @@ function App() {
         { file: 'clustering_pca.py', label: 'clustering_pca.py' },
         { file: 'supervised_models.py', label: 'supervised_models.py' },
         { file: 'regression_adaboost.py', label: 'regression_adaboost.py' },
+        { file: 'gradient_xgboost.py', label: 'gradient_xgboost.py' },
+        { file: 'story_figures.py', label: 'story_figures.py' },
         { file: 'plot_style.py', label: 'plot_style.py' },
       ]} />
     </section>
   )
-
-  // ------------------------------------------------------------ placeholder
-
-  const renderPlaceholderTab = (tabLabel, note) => (
-    <section className="content-panel assignment-panel">
-      <header className="assignment-heading">
-        <span className="eyebrow">Planned for a later module</span>
-        <h2>{tabLabel}</h2>
-        <p>{note}</p>
-      </header>
-      <div className="section-summary">
-        <p>
-          This tab is part of the required project structure and will be completed in a later
-          module. The cleaned dataset, the labelled training and testing sets and the data
-          pipeline that feed it are already in place on the Data Prep and Naive Bayes tabs, so
-          the work here will reuse exactly the same rows and the same disjoint split.
-        </p>
-      </div>
-      <DataLinks items={[
-        { href: dataUrl('cricsheet-matches-clean.csv'), label: 'Cleaned data (CSV)', download: true },
-        { href: dataUrl('supervised-train.csv'), label: 'Training set (CSV)', download: true },
-        { href: dataUrl('supervised-test.csv'), label: 'Testing set (CSV)', download: true },
-      ]} />
-    </section>
-  )
-
-  const placeholders = {
-    GradientBoosting: ['Gradient Boosting', 'Building an additive model that fits the residual error left by the previous stage.'],
-    XGBoost: ['XGBoost', 'A regularised, optimised implementation of gradient boosting applied to the same split.'],
-    SVM: ['Support Vector Machines', 'Separating the two outcomes with the widest possible margin, including non-linear kernels.'],
-    NN: ['Neural Networks', 'A fully connected network trained on the same labelled first-innings features.'],
-  }
 
   const renderTab = () => {
     switch (activeTab) {
@@ -2231,9 +2897,11 @@ function App() {
       case 'DecTrees': return renderDecisionTrees()
       case 'Regression': return renderRegression()
       case 'AdaBoost': return renderAdaBoost()
+      case 'GradientBoosting': return renderGradientBoosting()
+      case 'XGBoost': return renderXGBoost()
       case 'Conclusions': return renderConclusions()
       case 'About Me': return renderAboutMe()
-      default: return renderPlaceholderTab(...placeholders[activeTab])
+      default: return renderIntroduction()
     }
   }
 
