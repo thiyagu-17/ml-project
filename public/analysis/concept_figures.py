@@ -15,6 +15,10 @@ Writes into public/analysis/:
     concept-adaboost-rounds.png          AdaBoost reweighting, round by round
     concept-bagging-boosting.png         bagging against boosting
     concept-adaboost-alpha.png           a stump's alpha against its error
+    concept-gradient-boosting-sum.png    a running sum of small trees fitted to residuals
+    concept-learning-rate-overfitting.png  training and validation error as trees are added
+    concept-xgboost-regularisation.png   the lambda and gamma penalties
+    concept-early-stopping.png           stopping when validation loss stops improving
 
 Run:  python public/analysis/concept_figures.py
 """
@@ -24,7 +28,8 @@ from __future__ import annotations
 import numpy as np
 from scipy.cluster.hierarchy import dendrogram, linkage, set_link_color_palette
 from sklearn.linear_model import LogisticRegression
-from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 import plot_style as ps
 
@@ -450,6 +455,171 @@ def figure_alpha() -> None:
               "Weighted error of the stump", "alpha")
 
 
+# --------------------------------------------------------------------------
+# Gradient boosting
+# --------------------------------------------------------------------------
+
+
+def _toy_curve(n=70, noise=0.28, seed=3):
+    rng = np.random.default_rng(seed)
+    x = np.sort(rng.uniform(0, 10, n))
+    y = np.sin(x) + 0.25 * x + rng.normal(0, noise, n)
+    return x, y
+
+
+def figure_gradient_boosting_sum() -> None:
+    """A running sum of small trees, each fitted to the current residuals."""
+    x, y = _toy_curve()
+    grid = np.linspace(0, 10, 400)
+    rate = 0.5
+    prediction = np.full_like(y, y.mean())
+    grid_prediction = np.full_like(grid, y.mean())
+    snapshots = {}
+    for count in range(1, 31):
+        residual = y - prediction          # the negative gradient of squared-error loss
+        tree = DecisionTreeRegressor(max_depth=2).fit(x.reshape(-1, 1), residual)
+        if count in (1, 2):
+            snapshots[f"residual{count}"] = (residual.copy(), tree.predict(grid.reshape(-1, 1)))
+        prediction = prediction + rate * tree.predict(x.reshape(-1, 1))
+        grid_prediction = grid_prediction + rate * tree.predict(grid.reshape(-1, 1))
+        if count in (1, 3, 30):
+            snapshots[count] = grid_prediction.copy()
+
+    figure, axes = ps.plt.subplots(2, 3, figsize=(15.0, 7.6))
+    for axis in axes.ravel():
+        style(axis)
+    top = [("Start: one constant (the mean)", np.full_like(grid, y.mean())),
+           ("After 1 small tree", snapshots[1]), ("After 3 small trees", snapshots[3])]
+    for axis, (title, line) in zip(axes[0], top):
+        axis.scatter(x, y, s=18, color=ps.SAND, edgecolor="none")
+        axis.plot(grid, line, color=ps.TEAL, linewidth=2.6)
+        axis.set_title(title, fontsize=12, fontweight="bold", loc="left")
+        axis.set_ylabel("Target y")
+    for axis, key, title in [(axes[1, 0], "residual1", "Tree 1 is fitted to the residuals"),
+                             (axes[1, 1], "residual2", "Tree 2 is fitted to what is left")]:
+        residual, fit = snapshots[key]
+        axis.axhline(0, color=ps.SLATE, linewidth=0.9)
+        axis.vlines(x, 0, residual, color=ps.ORANGE, linewidth=1, alpha=0.6)
+        axis.scatter(x, residual, s=16, color=ps.ORANGE, edgecolor="none")
+        axis.plot(grid, fit, color=ps.INK, linewidth=2.4)
+        axis.set_title(title, fontsize=12, fontweight="bold", loc="left")
+        axis.set_ylabel("Residual = actual − current prediction")
+    axis = axes[1, 2]
+    axis.scatter(x, y, s=18, color=ps.SAND, edgecolor="none")
+    axis.plot(grid, snapshots[30], color=ps.TEAL, linewidth=2.6)
+    axis.set_title("Running sum of 30 small trees", fontsize=12, fontweight="bold", loc="left")
+    axis.set_ylabel("Target y")
+    for axis in axes[1]:
+        axis.set_xlabel("Input x")
+    figure.suptitle(f"Gradient boosting: model = start + {rate} × tree 1 + {rate} × tree 2 + …",
+                    fontsize=14, fontweight="bold", x=0.01, ha="left")
+    ps.save(figure, "concept-gradient-boosting-sum.png")
+
+
+def figure_learning_rate_overfitting() -> None:
+    """Training and validation error against the number of trees."""
+    x, y = _toy_curve(n=240, noise=0.45, seed=11)
+    rng = np.random.default_rng(5)
+    order = rng.permutation(len(x))
+    fit, held = order[:120], order[120:]
+    figure, axes = ps.plt.subplots(1, 2, figsize=(13.0, 4.9), sharey=True)
+    for axis, rate, name in [(axes[0], 0.05, "small steps"), (axes[1], 0.5, "large steps")]:
+        style(axis)
+        model = GradientBoostingRegressor(n_estimators=400, learning_rate=rate, max_depth=2,
+                                          random_state=0).fit(x[fit].reshape(-1, 1), y[fit])
+        train = [np.mean((y[fit] - p) ** 2) for p in model.staged_predict(x[fit].reshape(-1, 1))]
+        valid = [np.mean((y[held] - p) ** 2) for p in model.staged_predict(x[held].reshape(-1, 1))]
+        trees = np.arange(1, 401)
+        axis.plot(trees, train, color=ps.ORANGE, linewidth=2.3, label="Training error")
+        axis.plot(trees, valid, color=ps.TEAL, linewidth=2.3, label="Validation error")
+        best = int(np.argmin(valid)) + 1
+        axis.axvline(best, color=ps.SLATE, linestyle="--", linewidth=1.2)
+        axis.text(best * 1.2, max(valid) * 0.93, f"validation best: {best} trees", fontsize=10,
+                  color=ps.SLATE)
+        axis.set_xscale("log")
+        axis.set_title(f"Learning rate {rate} ({name})", fontsize=12, fontweight="bold", loc="left")
+        axis.set_xlabel("Number of trees (log scale)")
+        axis.legend(loc="center right", fontsize=9.5)
+    axes[0].set_ylabel("Mean squared error")
+    figure.suptitle("Too many trees overfit: training error keeps falling, validation error turns back up",
+                    fontsize=14, fontweight="bold", x=0.01, ha="left")
+    ps.save(figure, "concept-learning-rate-overfitting.png")
+
+
+# --------------------------------------------------------------------------
+# XGBoost
+# --------------------------------------------------------------------------
+
+
+def figure_xgboost_regularisation() -> None:
+    figure, axes = ps.plt.subplots(1, 2, figsize=(13.0, 5.0))
+    for axis in axes:
+        style(axis)
+
+    # Left: the penalty on large leaf weights (lambda).
+    axis = axes[0]
+    lam = np.linspace(0, 40, 300)
+    for (g_sum, h_sum, label), colour in zip(
+            [(-12.0, 30.0, "leaf with many rows (H = 30)"), (-2.0, 5.0, "leaf with few rows (H = 5)")],
+            [ps.TEAL, ps.ORANGE]):
+        axis.plot(lam, -g_sum / (h_sum + lam), color=colour, linewidth=2.6, label=label)
+    axis.set_title("lambda shrinks leaf weights: w = −G / (H + lambda)", fontsize=12,
+                   fontweight="bold", loc="left")
+    axis.set_xlabel("lambda (penalty on large leaf weights)")
+    axis.set_ylabel("Leaf weight w")
+    axis.legend(loc="upper right", fontsize=9.5)
+    axis.annotate("small leaves are\nshrunk the most", xy=(10, 2 / 15), xytext=(16, 0.27),
+                  fontsize=10, arrowprops={"arrowstyle": "-|>", "color": ps.SLATE})
+
+    # Right: the penalty per leaf (gamma) as a bar a split has to clear.
+    axis = axes[1]
+    gains = [4.6, 2.9, 1.7, 0.9, 0.4]
+    names = [f"Split {i + 1}" for i in range(len(gains))]
+    gamma = 1.5
+    colours = [ps.TEAL if g > gamma else ps.SAND for g in gains]
+    axis.bar(names, gains, color=colours, width=0.6)
+    axis.axhline(gamma, color=ps.INK, linestyle="--", linewidth=1.5)
+    axis.text(len(gains) - 0.55, gamma + 0.12, f"gamma = {gamma}", ha="right", fontsize=10.5)
+    for position, g in enumerate(gains):
+        axis.text(position, g + 0.1, "kept" if g > gamma else "pruned", ha="center", fontsize=10,
+                  color=ps.TEAL if g > gamma else ps.SLATE, fontweight="bold")
+    axis.set_title("gamma: a split must reduce the loss by more than gamma", fontsize=12,
+                   fontweight="bold", loc="left")
+    axis.set_ylabel("Loss reduction of the split (gain)")
+    axis.set_ylim(0, 5.4)
+    figure.suptitle("XGBoost's regularised objective = loss + gamma × (number of leaves) + ½ lambda × Σ w²",
+                    fontsize=14, fontweight="bold", x=0.01, ha="left")
+    ps.save(figure, "concept-xgboost-regularisation.png")
+
+
+def figure_early_stopping() -> None:
+    rounds = np.arange(1, 301)
+    train = 0.24 + 0.46 * np.exp(-rounds / 45)
+    valid = 0.50 + 0.20 * np.exp(-rounds / 30) + 0.00028 * rounds
+    valid = valid + np.random.default_rng(2).normal(0, 0.0012, rounds.size)
+    best = int(np.argmin(valid)) + 1
+    patience = 40
+    stop = best + patience
+
+    figure, axis = ps.new_axes(9.6, 5.2)
+    axis.plot(rounds[:stop], train[:stop], color=ps.ORANGE, linewidth=2.4, label="Training loss")
+    axis.plot(rounds[:stop], valid[:stop], color=ps.TEAL, linewidth=2.4, label="Validation loss")
+    axis.plot(rounds[stop:], train[stop:], color=ps.ORANGE, linewidth=1.4, linestyle=":")
+    axis.plot(rounds[stop:], valid[stop:], color=ps.TEAL, linewidth=1.4, linestyle=":",
+              label="Rounds never trained")
+    axis.axvline(best, color=ps.INK, linestyle="--", linewidth=1.3)
+    axis.axvspan(best, stop, color=ps.SAND, alpha=0.3)
+    axis.scatter([best], [valid[best - 1]], s=90, color=ps.INK, zorder=5)
+    axis.text(best - 4, 0.685, f"best round: {best}\n(the model that is kept)", ha="right", fontsize=10)
+    axis.text(best + 3, 0.685, f"patience: {patience} rounds\nwith no improvement", fontsize=10)
+    axis.text(stop + 4, 0.61, "stop here", fontsize=10, color=ps.SLATE)
+    axis.set_ylim(0.2, 0.72)
+    axis.legend(loc="lower left", fontsize=9.5)
+    ps.finish(figure, axis, "concept-early-stopping.png",
+              "Early stopping: watch the validation loss and stop when it stops improving",
+              "Boosting round", "Loss")
+
+
 def main() -> None:
     figure_kmeans_steps()
     figure_hierarchical_and_distance()
@@ -461,6 +631,10 @@ def main() -> None:
     figure_adaboost_rounds()
     figure_bagging_vs_boosting()
     figure_alpha()
+    figure_gradient_boosting_sum()
+    figure_learning_rate_overfitting()
+    figure_xgboost_regularisation()
+    figure_early_stopping()
 
 
 if __name__ == "__main__":

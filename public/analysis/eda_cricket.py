@@ -249,7 +249,7 @@ def figure_scoring_trend(clean: pd.DataFrame) -> None:
                           color=colour, alpha=0.2)
     axis.legend(loc="center left")
     ps.finish(figure, axis, "scoring-trend.png",
-              "Average scoring rate has drifted upward in both formats",
+              "Scoring rate by year: a slow rise in ODIs, no steady trend in T20s",
               "Year", "Mean first-innings runs per over")
 
 
@@ -378,7 +378,7 @@ def figure_weather(clean: pd.DataFrame) -> bool:
                   linewidth=2.2, color=colour, label=f"{fmt} (n={int(subset.shape[0]):,})")
     axis.legend()
     ps.finish(figure, axis, "weather-vs-scoring.png",
-              "Match-day temperature barely moves the scoring rate",
+              "Scoring rate shows no steady rise or fall with match-day temperature",
               "Daytime maximum temperature (°C)", "Mean first-innings run rate")
     return True
 
@@ -447,6 +447,11 @@ def main() -> None:
         "mean_run_rate": clean.groupby("match_type")["first_innings_run_rate"].mean().round(2).to_dict(),
         "powerplay_correlation": round(
             float(clean["powerplay_runs"].corr(clean["first_innings_runs"])), 3),
+        "powerplay_correlation_by_format": {
+            fmt: round(float(frame["powerplay_runs"].corr(frame["first_innings_runs"])), 3)
+            for fmt, frame in clean.groupby("match_type")},
+        "weather_cities": int(pd.read_csv(DATA_DIR / "venue-weather.csv")["city"].nunique())
+        if (DATA_DIR / "venue-weather.csv").exists() else 0,
         "strongest_correlations": correlations.abs().sort_values(ascending=False).head(4).round(3).to_dict(),
         "has_weather": has_weather,
         "figure_count": 14 + int(has_weather),

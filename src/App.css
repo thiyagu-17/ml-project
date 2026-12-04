@@ -120,8 +120,9 @@
 .tab-nav {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: 70vh;
+  gap: 6px;
+  /* Tall enough to show every tab on a laptop screen; scrolls only if it must. */
+  max-height: calc(100vh - 150px);
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -134,8 +135,9 @@
   border: 1px solid rgba(148, 163, 184, 0.14);
   background: rgba(15, 23, 42, 0.72);
   color: #dbeafe;
-  padding: 0.8rem 0.9rem;
-  border-radius: 14px;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.95rem;
+  border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s ease;
   font-weight: 600;
@@ -1105,4 +1107,53 @@
 .assignment-section h4 {
   margin: 26px 0 8px;
   color: #f8fafc;
+}
+
+/* Introduction Q&A */
+.qa-lead {
+  margin: 10px 0 0;
+  color: #cbd5e1;
+  line-height: 1.7;
+}
+
+.qa-list {
+  margin: 18px 0 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 16px;
+}
+
+.qa-list li strong {
+  display: block;
+  color: #f8fafc;
+  margin-bottom: 4px;
+}
+
+.qa-list li span {
+  display: block;
+  color: #dbeafe;
+  line-height: 1.75;
+}
+
+/* Conclusions: one chart between paragraphs, sized for reading. */
+.story-figures {
+  max-width: 860px;
+  margin: 8px auto 30px;
+}
+
+/* The final model-comparison table. */
+.comparison-table {
+  max-width: none;
+  min-width: 760px;
+}
+
+.comparison-table td:nth-child(n + 3),
+.comparison-table th:nth-child(n + 3) {
+  text-align: right;
+}
+
+.comparison-table .best-row td {
+  color: #f8fafc;
+  font-weight: 700;
+  background: rgba(103, 232, 249, 0.1);
 }
