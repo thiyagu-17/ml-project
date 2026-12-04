@@ -14,8 +14,8 @@
   "raw_venues": 521,
   "venues_after_merge": 380,
   "venue_spellings_merged": 141,
-  "cities": 271,
-  "weather_rows": 2354,
+  "cities": 248,
+  "weather_rows": 2860,
   "bowled_out_short_innings_removed": 75,
   "teams": 111,
   "formats": {
@@ -46,6 +46,11 @@
     "T20": 7.62
   },
   "powerplay_correlation": 0.479,
+  "powerplay_correlation_by_format": {
+    "ODI": 0.542,
+    "T20": 0.728
+  },
+  "weather_cities": 47,
   "strongest_correlations": {
     "second_innings_runs": 0.747,
     "first_innings_overs": 0.733,

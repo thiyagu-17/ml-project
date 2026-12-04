@@ -1,0 +1,737 @@
+{
+  "train_rows": 4246,
+  "test_rows": 1820,
+  "overlapping_rows": 0,
+  "majority_class_baseline": 0.5088,
+  "xgboost_version": "2.1.4",
+  "gradient_boosting": {
+    "learning_rates": [
+      0.02,
+      0.05,
+      0.1,
+      0.3
+    ],
+    "depths": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "max_trees": 1000,
+    "fit_rows": 3184,
+    "validation_rows": 1062,
+    "n_features": 17,
+    "features": [
+      "Runs",
+      "Wickets",
+      "Fours",
+      "Sixes",
+      "Extras",
+      "PP runs",
+      "PP wickets",
+      "Run rate",
+      "PP run rate",
+      "Boundary %",
+      "Dot ball %",
+      "match_type_ODI",
+      "match_type_T20",
+      "gender_female",
+      "gender_male",
+      "toss_decision_bat",
+      "toss_decision_field"
+    ],
+    "grid": [
+      {
+        "max_depth": 1,
+        "learning_rate": 0.02,
+        "best_trees": 991,
+        "val_log_loss": 0.5132,
+        "val_accuracy": 0.7363
+      },
+      {
+        "max_depth": 1,
+        "learning_rate": 0.05,
+        "best_trees": 933,
+        "val_log_loss": 0.5111,
+        "val_accuracy": 0.7382
+      },
+      {
+        "max_depth": 1,
+        "learning_rate": 0.1,
+        "best_trees": 819,
+        "val_log_loss": 0.5101,
+        "val_accuracy": 0.7307
+      },
+      {
+        "max_depth": 1,
+        "learning_rate": 0.3,
+        "best_trees": 281,
+        "val_log_loss": 0.5089,
+        "val_accuracy": 0.7326
+      },
+      {
+        "max_depth": 2,
+        "learning_rate": 0.02,
+        "best_trees": 411,
+        "val_log_loss": 0.5128,
+        "val_accuracy": 0.7335
+      },
+      {
+        "max_depth": 2,
+        "learning_rate": 0.05,
+        "best_trees": 172,
+        "val_log_loss": 0.5124,
+        "val_accuracy": 0.7326
+      },
+      {
+        "max_depth": 2,
+        "learning_rate": 0.1,
+        "best_trees": 95,
+        "val_log_loss": 0.5136,
+        "val_accuracy": 0.7288
+      },
+      {
+        "max_depth": 2,
+        "learning_rate": 0.3,
+        "best_trees": 33,
+        "val_log_loss": 0.5134,
+        "val_accuracy": 0.7429
+      },
+      {
+        "max_depth": 3,
+        "learning_rate": 0.02,
+        "best_trees": 272,
+        "val_log_loss": 0.5154,
+        "val_accuracy": 0.7335
+      },
+      {
+        "max_depth": 3,
+        "learning_rate": 0.05,
+        "best_trees": 111,
+        "val_log_loss": 0.5157,
+        "val_accuracy": 0.7326
+      },
+      {
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "best_trees": 51,
+        "val_log_loss": 0.5191,
+        "val_accuracy": 0.7279
+      },
+      {
+        "max_depth": 3,
+        "learning_rate": 0.3,
+        "best_trees": 17,
+        "val_log_loss": 0.5161,
+        "val_accuracy": 0.7298
+      },
+      {
+        "max_depth": 4,
+        "learning_rate": 0.02,
+        "best_trees": 258,
+        "val_log_loss": 0.5194,
+        "val_accuracy": 0.7307
+      },
+      {
+        "max_depth": 4,
+        "learning_rate": 0.05,
+        "best_trees": 125,
+        "val_log_loss": 0.5199,
+        "val_accuracy": 0.7279
+      },
+      {
+        "max_depth": 4,
+        "learning_rate": 0.1,
+        "best_trees": 33,
+        "val_log_loss": 0.5189,
+        "val_accuracy": 0.7326
+      },
+      {
+        "max_depth": 4,
+        "learning_rate": 0.3,
+        "best_trees": 13,
+        "val_log_loss": 0.5217,
+        "val_accuracy": 0.7345
+      }
+    ],
+    "chosen": {
+      "n_estimators": 281,
+      "learning_rate": 0.3,
+      "max_depth": 1,
+      "val_log_loss": 0.5089,
+      "val_accuracy": 0.7326
+    },
+    "overfit_example": {
+      "learning_rate": 0.3,
+      "max_depth": 4,
+      "best_trees": 13,
+      "best_val_log_loss": 0.5217,
+      "final_val_log_loss": 1.0801,
+      "final_train_log_loss": 0.003
+    },
+    "cv_accuracy": 0.7334,
+    "cv_std": 0.0102,
+    "accuracy": 0.7291,
+    "train_accuracy": 0.7532,
+    "roc_auc": 0.805,
+    "confusion_matrix": [
+      [
+        689,
+        237
+      ],
+      [
+        256,
+        638
+      ]
+    ],
+    "adaboost_accuracy": 0.7308,
+    "gain_over_adaboost_points": -0.17,
+    "importance": {
+      "Runs": 0.3851,
+      "Run rate": 0.3104,
+      "Wickets": 0.1469,
+      "Dot ball %": 0.1016,
+      "Boundary %": 0.0211,
+      "Fours": 0.0084,
+      "PP run rate": 0.0062,
+      "PP wickets": 0.0046,
+      "Extras": 0.0044,
+      "Sixes": 0.0033,
+      "gender_female": 0.0029,
+      "gender_male": 0.0021,
+      "PP runs": 0.002,
+      "toss_decision_field": 0.0009,
+      "match_type_ODI": 0.0,
+      "match_type_T20": 0.0,
+      "toss_decision_bat": 0.0
+    }
+  },
+  "xgboost": {
+    "depths": [
+      1,
+      2,
+      3,
+      4,
+      6
+    ],
+    "learning_rates": [
+      0.02,
+      0.05,
+      0.1,
+      0.3
+    ],
+    "lambdas": [
+      0,
+      1,
+      5,
+      20,
+      50
+    ],
+    "gammas": [
+      0,
+      0.5,
+      1,
+      2,
+      5
+    ],
+    "max_rounds": 3000,
+    "patience": 50,
+    "fit_rows": 3184,
+    "validation_rows": 1062,
+    "n_features": 17,
+    "stage1": [
+      {
+        "max_depth": 1,
+        "learning_rate": 0.02,
+        "rounds": 734,
+        "val_log_loss": 0.5127,
+        "val_accuracy": 0.7307
+      },
+      {
+        "max_depth": 1,
+        "learning_rate": 0.05,
+        "rounds": 420,
+        "val_log_loss": 0.5112,
+        "val_accuracy": 0.7345
+      },
+      {
+        "max_depth": 1,
+        "learning_rate": 0.1,
+        "rounds": 197,
+        "val_log_loss": 0.5133,
+        "val_accuracy": 0.7373
+      },
+      {
+        "max_depth": 1,
+        "learning_rate": 0.3,
+        "rounds": 69,
+        "val_log_loss": 0.5113,
+        "val_accuracy": 0.7392
+      },
+      {
+        "max_depth": 2,
+        "learning_rate": 0.02,
+        "rounds": 420,
+        "val_log_loss": 0.5137,
+        "val_accuracy": 0.7354
+      },
+      {
+        "max_depth": 2,
+        "learning_rate": 0.05,
+        "rounds": 233,
+        "val_log_loss": 0.5124,
+        "val_accuracy": 0.7392
+      },
+      {
+        "max_depth": 2,
+        "learning_rate": 0.1,
+        "rounds": 117,
+        "val_log_loss": 0.5108,
+        "val_accuracy": 0.7411
+      },
+      {
+        "max_depth": 2,
+        "learning_rate": 0.3,
+        "rounds": 29,
+        "val_log_loss": 0.5171,
+        "val_accuracy": 0.7373
+      },
+      {
+        "max_depth": 3,
+        "learning_rate": 0.02,
+        "rounds": 290,
+        "val_log_loss": 0.5146,
+        "val_accuracy": 0.7363
+      },
+      {
+        "max_depth": 3,
+        "learning_rate": 0.05,
+        "rounds": 117,
+        "val_log_loss": 0.5138,
+        "val_accuracy": 0.7326
+      },
+      {
+        "max_depth": 3,
+        "learning_rate": 0.1,
+        "rounds": 64,
+        "val_log_loss": 0.5134,
+        "val_accuracy": 0.7354
+      },
+      {
+        "max_depth": 3,
+        "learning_rate": 0.3,
+        "rounds": 26,
+        "val_log_loss": 0.5169,
+        "val_accuracy": 0.7326
+      },
+      {
+        "max_depth": 4,
+        "learning_rate": 0.02,
+        "rounds": 284,
+        "val_log_loss": 0.5143,
+        "val_accuracy": 0.7345
+      },
+      {
+        "max_depth": 4,
+        "learning_rate": 0.05,
+        "rounds": 109,
+        "val_log_loss": 0.5157,
+        "val_accuracy": 0.7326
+      },
+      {
+        "max_depth": 4,
+        "learning_rate": 0.1,
+        "rounds": 61,
+        "val_log_loss": 0.5157,
+        "val_accuracy": 0.7373
+      },
+      {
+        "max_depth": 4,
+        "learning_rate": 0.3,
+        "rounds": 10,
+        "val_log_loss": 0.5213,
+        "val_accuracy": 0.7373
+      },
+      {
+        "max_depth": 6,
+        "learning_rate": 0.02,
+        "rounds": 172,
+        "val_log_loss": 0.518,
+        "val_accuracy": 0.7326
+      },
+      {
+        "max_depth": 6,
+        "learning_rate": 0.05,
+        "rounds": 64,
+        "val_log_loss": 0.5193,
+        "val_accuracy": 0.7307
+      },
+      {
+        "max_depth": 6,
+        "learning_rate": 0.1,
+        "rounds": 35,
+        "val_log_loss": 0.5195,
+        "val_accuracy": 0.7316
+      },
+      {
+        "max_depth": 6,
+        "learning_rate": 0.3,
+        "rounds": 12,
+        "val_log_loss": 0.5326,
+        "val_accuracy": 0.725
+      }
+    ],
+    "stage2": [
+      {
+        "reg_lambda": 0,
+        "gamma": 0,
+        "rounds": 85,
+        "val_log_loss": 0.5104,
+        "val_accuracy": 0.7345,
+        "leaves_per_tree": 3.99
+      },
+      {
+        "reg_lambda": 0,
+        "gamma": 0.5,
+        "rounds": 85,
+        "val_log_loss": 0.5104,
+        "val_accuracy": 0.7345,
+        "leaves_per_tree": 3.94
+      },
+      {
+        "reg_lambda": 0,
+        "gamma": 1,
+        "rounds": 85,
+        "val_log_loss": 0.5104,
+        "val_accuracy": 0.7345,
+        "leaves_per_tree": 3.92
+      },
+      {
+        "reg_lambda": 0,
+        "gamma": 2,
+        "rounds": 86,
+        "val_log_loss": 0.5115,
+        "val_accuracy": 0.7335,
+        "leaves_per_tree": 3.84
+      },
+      {
+        "reg_lambda": 0,
+        "gamma": 5,
+        "rounds": 110,
+        "val_log_loss": 0.5112,
+        "val_accuracy": 0.7345,
+        "leaves_per_tree": 2.75
+      },
+      {
+        "reg_lambda": 1,
+        "gamma": 0,
+        "rounds": 117,
+        "val_log_loss": 0.5108,
+        "val_accuracy": 0.7411,
+        "leaves_per_tree": 3.95
+      },
+      {
+        "reg_lambda": 1,
+        "gamma": 0.5,
+        "rounds": 116,
+        "val_log_loss": 0.5111,
+        "val_accuracy": 0.7411,
+        "leaves_per_tree": 3.92
+      },
+      {
+        "reg_lambda": 1,
+        "gamma": 1,
+        "rounds": 114,
+        "val_log_loss": 0.5114,
+        "val_accuracy": 0.7392,
+        "leaves_per_tree": 3.89
+      },
+      {
+        "reg_lambda": 1,
+        "gamma": 2,
+        "rounds": 73,
+        "val_log_loss": 0.5118,
+        "val_accuracy": 0.7401,
+        "leaves_per_tree": 3.88
+      },
+      {
+        "reg_lambda": 1,
+        "gamma": 5,
+        "rounds": 212,
+        "val_log_loss": 0.511,
+        "val_accuracy": 0.7382,
+        "leaves_per_tree": 1.94
+      },
+      {
+        "reg_lambda": 5,
+        "gamma": 0,
+        "rounds": 145,
+        "val_log_loss": 0.5128,
+        "val_accuracy": 0.7382,
+        "leaves_per_tree": 3.99
+      },
+      {
+        "reg_lambda": 5,
+        "gamma": 0.5,
+        "rounds": 171,
+        "val_log_loss": 0.5124,
+        "val_accuracy": 0.7363,
+        "leaves_per_tree": 3.96
+      },
+      {
+        "reg_lambda": 5,
+        "gamma": 1,
+        "rounds": 128,
+        "val_log_loss": 0.5128,
+        "val_accuracy": 0.7373,
+        "leaves_per_tree": 3.88
+      },
+      {
+        "reg_lambda": 5,
+        "gamma": 2,
+        "rounds": 86,
+        "val_log_loss": 0.5127,
+        "val_accuracy": 0.7382,
+        "leaves_per_tree": 3.8
+      },
+      {
+        "reg_lambda": 5,
+        "gamma": 5,
+        "rounds": 268,
+        "val_log_loss": 0.5138,
+        "val_accuracy": 0.7363,
+        "leaves_per_tree": 1.75
+      },
+      {
+        "reg_lambda": 20,
+        "gamma": 0,
+        "rounds": 172,
+        "val_log_loss": 0.5123,
+        "val_accuracy": 0.7392,
+        "leaves_per_tree": 3.99
+      },
+      {
+        "reg_lambda": 20,
+        "gamma": 0.5,
+        "rounds": 176,
+        "val_log_loss": 0.5131,
+        "val_accuracy": 0.7354,
+        "leaves_per_tree": 3.93
+      },
+      {
+        "reg_lambda": 20,
+        "gamma": 1,
+        "rounds": 176,
+        "val_log_loss": 0.5124,
+        "val_accuracy": 0.7401,
+        "leaves_per_tree": 3.85
+      },
+      {
+        "reg_lambda": 20,
+        "gamma": 2,
+        "rounds": 207,
+        "val_log_loss": 0.5123,
+        "val_accuracy": 0.7382,
+        "leaves_per_tree": 3.06
+      },
+      {
+        "reg_lambda": 20,
+        "gamma": 5,
+        "rounds": 173,
+        "val_log_loss": 0.5161,
+        "val_accuracy": 0.7326,
+        "leaves_per_tree": 1.97
+      },
+      {
+        "reg_lambda": 50,
+        "gamma": 0,
+        "rounds": 178,
+        "val_log_loss": 0.5123,
+        "val_accuracy": 0.7335,
+        "leaves_per_tree": 3.99
+      },
+      {
+        "reg_lambda": 50,
+        "gamma": 0.5,
+        "rounds": 170,
+        "val_log_loss": 0.5124,
+        "val_accuracy": 0.7354,
+        "leaves_per_tree": 3.94
+      },
+      {
+        "reg_lambda": 50,
+        "gamma": 1,
+        "rounds": 170,
+        "val_log_loss": 0.5124,
+        "val_accuracy": 0.7345,
+        "leaves_per_tree": 3.75
+      },
+      {
+        "reg_lambda": 50,
+        "gamma": 2,
+        "rounds": 207,
+        "val_log_loss": 0.5135,
+        "val_accuracy": 0.7335,
+        "leaves_per_tree": 2.75
+      },
+      {
+        "reg_lambda": 50,
+        "gamma": 5,
+        "rounds": 277,
+        "val_log_loss": 0.5169,
+        "val_accuracy": 0.7326,
+        "leaves_per_tree": 1.61
+      }
+    ],
+    "stage1_accuracy_range": [
+      0.725,
+      0.7411
+    ],
+    "chosen": {
+      "max_depth": 2,
+      "learning_rate": 0.1,
+      "reg_lambda": 1,
+      "gamma": 0,
+      "rounds": 117,
+      "stopped_at": 167,
+      "val_log_loss": 0.5108,
+      "val_accuracy": 0.7411,
+      "leaves_per_tree": 3.95
+    },
+    "leaves_no_gamma": 3.95,
+    "leaves_max_gamma": 1.94,
+    "cv_accuracy": 0.7343,
+    "cv_std": 0.0106,
+    "accuracy": 0.7302,
+    "train_accuracy": 0.7546,
+    "roc_auc": 0.805,
+    "confusion_matrix": [
+      [
+        687,
+        239
+      ],
+      [
+        252,
+        642
+      ]
+    ],
+    "importance": {
+      "Runs": 0.3541,
+      "Run rate": 0.2207,
+      "Wickets": 0.1418,
+      "Dot ball %": 0.1398,
+      "Fours": 0.038,
+      "Boundary %": 0.0357,
+      "PP runs": 0.0197,
+      "Sixes": 0.0124,
+      "PP run rate": 0.01,
+      "Extras": 0.009,
+      "PP wickets": 0.0074,
+      "gender_female": 0.0073,
+      "toss_decision_bat": 0.0038,
+      "toss_decision_field": 0.0002
+    }
+  },
+  "comparison": [
+    {
+      "model": "Logistic regression",
+      "family": "Logistic regression",
+      "part": 4,
+      "accuracy": 0.7368,
+      "roc_auc": 0.8135,
+      "correct": 1341,
+      "chased_recall": 0.7711,
+      "defended_recall": 0.7013
+    },
+    {
+      "model": "AdaBoost",
+      "family": "AdaBoost",
+      "part": 4,
+      "accuracy": 0.7308,
+      "roc_auc": 0.8009,
+      "correct": 1330,
+      "chased_recall": 0.7603,
+      "defended_recall": 0.7002
+    },
+    {
+      "model": "XGBoost",
+      "family": "XGBoost",
+      "part": 5,
+      "accuracy": 0.7302,
+      "roc_auc": 0.805,
+      "correct": 1329,
+      "chased_recall": 0.7419,
+      "defended_recall": 0.7181
+    },
+    {
+      "model": "Gradient boosting",
+      "family": "Gradient boosting",
+      "part": 5,
+      "accuracy": 0.7291,
+      "roc_auc": 0.805,
+      "correct": 1327,
+      "chased_recall": 0.7441,
+      "defended_recall": 0.7136
+    },
+    {
+      "model": "Decision tree A (Gini, depth 3)",
+      "family": "Decision tree",
+      "part": 3,
+      "accuracy": 0.7236,
+      "roc_auc": 0.7799,
+      "correct": 1317,
+      "chased_recall": 0.7678,
+      "defended_recall": 0.6779
+    },
+    {
+      "model": "Decision tree C (Gini, depth 6, leaves of 40+)",
+      "family": "Decision tree",
+      "part": 3,
+      "accuracy": 0.7209,
+      "roc_auc": 0.7872,
+      "correct": 1312,
+      "chased_recall": 0.6987,
+      "defended_recall": 0.7438
+    },
+    {
+      "model": "Decision tree B (Entropy, depth 4)",
+      "family": "Decision tree",
+      "part": 3,
+      "accuracy": 0.717,
+      "roc_auc": 0.791,
+      "correct": 1305,
+      "chased_recall": 0.6728,
+      "defended_recall": 0.7629
+    },
+    {
+      "model": "Gaussian Naive Bayes",
+      "family": "Naive Bayes",
+      "part": 3,
+      "accuracy": 0.7121,
+      "roc_auc": 0.7849,
+      "correct": 1296,
+      "chased_recall": 0.7549,
+      "defended_recall": 0.6678
+    },
+    {
+      "model": "Multinomial Naive Bayes",
+      "family": "Naive Bayes",
+      "part": 3,
+      "accuracy": 0.7071,
+      "roc_auc": 0.7838,
+      "correct": 1287,
+      "chased_recall": 0.7603,
+      "defended_recall": 0.6521
+    },
+    {
+      "model": "Bernoulli Naive Bayes",
+      "family": "Naive Bayes",
+      "part": 3,
+      "accuracy": 0.6918,
+      "roc_auc": 0.7636,
+      "correct": 1259,
+      "chased_recall": 0.6998,
+      "defended_recall": 0.6834
+    }
+  ]
+}
